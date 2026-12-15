@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dimidium, compteur d'ambre</title>
+<meta name="claude:search" content="Application de table pour le jeu de société Les Voyageurs de l'Ambre : Dimidium. En début de partie elle tire le plateau de 21 cités et la carte comptage ; en fin de partie on photographie chaque carnet de voyage, l'appli repère les pions rouges et bleus et calcule les éclats d'ambre. Style aquarelle, ambre et encre, pensé pour le téléphone. Compteur de points, feuille de score, aide de jeu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#fbf6ec,#1b1a22);--paper:light-dark(#fffaf1,#25232d);--ink:light-dark(#2b2420,#f1e8da);--soft:light-dark(#7a6a58,#b9ab98);
+ --amber:#e2a33a;--amberd:light-dark(#b57412,#f0bb5c);--red:#ce5c52;--blue:#5880c4;--line:light-dark(#d9ccb6,#45414f);
+ --wash:light-dark(rgba(255,250,240,.55),rgba(27,26,34,.82))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) url(fond.jpg) center top/cover fixed;color:var(--ink);font:18px/1.45 "Cormorant Garamond",Georgia,serif;overflow-x:clip;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;background:var(--wash);z-index:-1}
+main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 80px max(16px,env(safe-area-inset-left))}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,7vw,46px)}
+h2{font-size:clamp(24px,5.5vw,32px);margin:28px 0 10px}
+h3{font-size:19px}
+p{margin:.4em 0}
+.lede{color:var(--soft);font-style:italic;font-size:19px}
+header{display:flex;align-items:center;gap:14px;padding:8px 0 6px}
+.moon{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6d58e,var(--amber) 60%,#c27f1c);box-shadow:0 0 0 3px light-dark(#fff8,#0004);flex:none}
+button,.btn{font:600 18px "Cormorant Garamond",Georgia,serif;min-height:46px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button.main,.btn.main{background:var(--amber);border-color:var(--amber);color:#2b2016;font-weight:700}
+button:focus-visible,input:focus-visible,.cell:focus-visible{outline:3px solid var(--amberd);outline-offset:2px}
+button:disabled{opacity:.45}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,serif;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.hidden{display:none!important}
+.steps{display:flex;gap:6px;margin:6px 0 4px}
+.steps span{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.steps span.on{background:var(--amber)}
+/* plateau */
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px auto;max-width:440px}
+.carnet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.cell{position:relative;border-radius:7px;border:2px solid;padding:4px 3px;text-align:center;font:600 13px/1.1 "Cormorant Garamond",Georgia,serif;background:var(--paper);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.board .cell{aspect-ratio:2/3}
+.carnet .cell{aspect-ratio:3/2.1}
+.cell.R{border-color:var(--red)}.cell.B{border-color:var(--blue)}
+.cell.void{visibility:hidden}
+.cell b{font:700 15px Cinzel,serif}
+.cell.dep{background:light-dark(#f3e6c8,#3a3226)}
+.cell.mv{box-shadow:inset 0 0 0 2px #7648a8}
+.cell.sel{outline:3px solid var(--amber)}
+.cell .nm{overflow-wrap:anywhere}
+.cell.on.R{background:var(--red);color:#fff}.cell.on.B{background:var(--blue);color:#fff}
+.cell.blk{background:#26232a;color:#cfc8bd;border-color:#26232a}
+.cell .flag{position:absolute;top:-7px;right:-7px;background:var(--amber);color:#2b2016;border-radius:50%;width:20px;height:20px;font:700 13px/20px sans-serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);font-size:16px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.drawn{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:start}
+.drawn img{width:100%;border-radius:8px;box-shadow:0 4px 18px #0003}
+.drawn ul{margin:6px 0;padding-left:18px}
+.players{display:grid;gap:10px}
+.pl{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink)}
+.chip{display:inline-flex;gap:8px;align-items:center}
+.score{font:700 30px Cinzel,serif;color:var(--amberd)}
+/* scan */
+.stage{position:relative;touch-action:none;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
+.stage canvas{display:block;width:100%}
+.hint{color:var(--soft);font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:17px}
+td{padding:5px 4px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;white-space:nowrap;font-weight:700}
+.rank{display:grid;grid-template-columns:40px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.rank .pos{font:700 26px Cinzel,serif;color:var(--soft)}
+.rank.first .pos{color:var(--amberd)}
+.modal{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:10}.modal .card{max-width:420px;width:100%}
+header{flex-wrap:wrap}
+.dot.none{background:repeating-linear-gradient(45deg,var(--line) 0 4px,var(--paper) 4px 8px)}
+.colors{display:flex;gap:10px;flex-wrap:wrap}.colors button{width:44px;height:44px;padding:0;border-radius:50%}.colors button.on{outline:3px solid var(--amber);outline-offset:2px}
+.pv{width:100%;border-radius:10px;display:block;margin-top:8px}
+video{background:#000}
+details summary{cursor:pointer;color:var(--soft)}
+.mv-out{display:flex;gap:16px;flex-wrap:wrap;font-size:18px}
+.mv-out b{font-family:Cinzel,serif;color:#7648a8}
+@media(prefers-reduced-motion:no-preference){.cell{transition:background .15s}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="moon" aria-hidden="true"></div><div style="flex:1"><h1>Compteur d'ambre</h1><div class="lede">Les Voyageurs de l'Ambre · Dimidium</div></div><button id="quit">Quitter la partie</button></header>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="m-q"><div class="card"><h3 id="m-q">Quitter la partie ?</h3><p>Le plateau, la carte comptage et les carnets comptés seront effacés.</p><div class="row"><button class="main" id="m-yes">Oui</button><button id="m-no">Non</button></div></div></div>
+
+<!-- 1. Mise en place -->
+<section id="s-setup">
+ <div class="steps"><span class="on"></span><span></span><span></span></div>
+ <h2>Mise en place</h2>
+ <p>L'appli place les 21 cités au hasard et tire la carte comptage de la partie.</p>
+ <div class="row"><button class="main" id="draw">Tirer le plateau et la carte</button></div>
+ <div id="setup-out" class="hidden">
+  <h2>Le plateau</h2>
+  <p class="hint">Posez les cartes Cités comme ci-dessous, le plateau vu du côté des numéros 01‑02 en haut. Touchez deux cités de la même famille pour les échanger.</p>
+  <div id="board" class="board"></div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Cités des Confins</span><span><i style="background:var(--blue)"></i>Cités Communes</span><span><i style="box-shadow:inset 0 0 0 2px #7648a8"></i>Cité mouvante</span></div>
+  <h2>Carte comptage</h2>
+  <div id="drawn" class="drawn"></div>
+  <div class="row"><button id="redraw-card">Tirer une autre carte</button><button id="redraw-board">Retirer le plateau</button></div>
+  <div class="row"><button class="main" id="start">Commencer la partie</button></div>
+ </div>
+</section>
+
+<!-- 2. Partie en cours -->
+<section id="s-play" class="hidden">
+ <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+ <h2>Partie en cours</h2>
+ <div id="play-card" class="drawn"></div>
+ <div class="card">
+  <h3>Cités mouvantes</h3>
+  <p class="hint">Aux étapes 01, 04 et 07, tirez le bas de Veylorn et d'Orionis.</p>
+  <div class="row" id="mv-btns"></div>
+  <div id="mv-out" class="mv-out"></div>
+ </div>
+ <details class="card"><summary>Revoir le plateau</summary><div id="board2" class="board"></div></details>
+ <div class="row"><button class="main" id="to-score">Fin de partie : compter les scores</button></div>
+</section>
+
+<!-- 3. Décompte -->
+<section id="s-score" class="hidden">
+ <div class="steps"><span class="on"></span><span class="on"></span><span class="on"></span></div>
+ <h2>Le crépuscule : décompte</h2>
+ <p>Photographiez chaque carnet de voyage posé à plat, vu de dessus. Vous pouvez aussi saisir ses pions à la main.</p>
+ <div id="pl-score" class="players"></div>
+ <div class="row"><button class="main" id="new-carnet">Scanner un carnet</button></div>
+ <div class="row"><button id="to-results">Voir le classement</button><button id="back-play">Retour à la partie</button></div>
+</section>
+
+<!-- 3b. Un carnet -->
+<section id="s-carnet" class="hidden">
+ <h2 id="c-title">Carnet</h2>
+ <div class="card"><h3>Couleur du voyageur (facultatif)</h3><div class="colors" id="c-colors" style="margin-top:8px"></div></div>
+ <div id="c-photo">
+  <div id="live" class="hidden"><div class="stage"><video id="vid" playsinline muted autoplay style="display:block;width:100%"></video><canvas id="ov" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div><p class="hint" id="live-msg">Cadrez tout le carnet, bien à plat, vu de dessus.</p><div class="row"><button id="live-stop">Arrêter la caméra</button></div></div>
+  <div class="row"><button class="main" id="live-start">Scanner en direct</button><label class="btn" id="file-lbl" for="file">Prendre une photo</label><input id="file" type="file" accept="image/*" capture="environment" class="hidden"><button id="manual">Saisir à la main</button></div>
+  <p id="busy" class="hint hidden">Lecture du carnet…</p>
+  <div id="corners" class="hidden">
+   <p class="hint" id="c-msg"></p>
+   <p class="hint">Faites glisser les 4 ronds sur les coins du cadre noir du carnet, titre vertical à gauche. Un coin peut sortir de la photo. La grille dorée doit tomber sur les cases.</p>
+   <div class="stage" id="stage"><canvas id="cv"></canvas></div>
+   <div class="row"><button class="main" id="detect">Repérer les pions</button><button id="rotate">Tourner la photo</button></div>
+  </div>
+ </div>
+ <div id="c-grid" class="hidden">
+  <div id="pv-box" class="hidden"><canvas id="pv" class="pv"></canvas><div class="row"><button id="adjust">Ajuster le cadrage</button></div></div>
+  <p class="hint">Vérifiez : touchez une case pour changer son état (vide, pion, bloc de granit). Un point d'interrogation signale une couleur inattendue.</p>
+  <div id="carnet" class="carnet"></div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Pion Confins</span><span><i style="background:var(--blue)"></i>Pion Commune</span><span><i style="background:#26232a"></i>Granit</span></div>
+  <div class="card"><label for="bonus"><h3>Cartes bonus et autres points</h3></label><p class="hint">Total des cartes Bonus gagnées (2 à 6 points chacune).</p><input id="bonus" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+  <div class="card" id="c-score"></div>
+  <div class="row"><button class="main" id="c-ok">Valider ce carnet</button><button id="c-retake">Reprendre la photo</button></div>
+ </div>
+ <div class="row"><button id="c-back">Retour</button><button id="c-del">Supprimer ce carnet</button></div>
+</section>
+
+<!-- 4. Classement -->
+<section id="s-results" class="hidden">
+ <h2>Classement</h2>
+ <p class="hint" id="r-card"></p>
+ <div id="ranking"></div>
+ <div class="row"><button id="r-back">Corriger un carnet</button><button class="main" id="new-game">Nouvelle partie</button></div>
+</section>
+</main>
+<script src="logic.js"></script>
+<script>
+{
+const D = window.Dimidium;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = [['Blanc','#ffffff'],['Rouge','#d61e33'],['Jaune','#ffe600'],['Rose','#e02787'],['Vert','#0b6b1e'],['Bleu','#1b1b8a']];
+const KEY = 'dimidium-partie-v1';
+const empty = () => [...Array(5)].map(() => Array(5).fill(0));
+let S;
+const fresh = () => ({ step: 'setup', players: [], board: null, card: null, mv: {} });
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
+  if (!S || !S.players) S = window.claude?.hot?.data?.players ? window.claude.hot.data : fresh();
+  S.players = S.players.filter(p => p.done);
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} }
+window.claude?.hot?.snapshot?.(() => S);
+
+function show(id) {
+  for (const s of document.querySelectorAll('main>section')) s.classList.toggle('hidden', s.id !== id);
+  $('quit').classList.toggle('hidden', id === 's-setup');
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Mise en place ---------- */
+let sel = null;
+function boardHTML(swap) {
+  let h = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    if (!D.valid(r, c)) { h += '<div class="cell void"></div>'; continue; }
+    const n = S.board[r][c], city = D.CITY[n];
+    const cls = ['cell', city.fam, n === 'Départ' ? 'dep' : '', D.MOUVANTES.includes(n) ? 'mv' : '', swap && sel && sel[0] === r && sel[1] === c ? 'sel' : ''].join(' ');
+    h += `<div class="${cls}" ${swap ? `data-rc="${r},${c}" role="button" tabindex="0"` : ''}><span class="nm">${esc(n)}</span><b>${city.pts}</b></div>`;
+  }
+  return h;
+}
+function cardHTML() {
+  const k = D.CARDS[S.card - 1];
+  return `<img src="comptage_${k.n}.jpg" alt="Carte comptage ${k.n}, ${esc(k.name)}"><div><h3>${k.n} · ${esc(k.name)}</h3><p class="lede">${esc(k.sub)}</p><ul>${k.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="hint">Valable toute la partie.</p></div>`;
+}
+function renderSetupOut() {
+  $('setup-out').classList.toggle('hidden', !S.board);
+  if (!S.board) return;
+  $('board').innerHTML = boardHTML(true);
+  $('drawn').innerHTML = cardHTML();
+}
+$('board').addEventListener('click', e => {
+  const t = e.target.closest('[data-rc]'); if (!t) return;
+  const [r, c] = t.dataset.rc.split(',').map(Number);
+  const fam = D.CITY[S.board[r][c]].fam;
+  if (S.board[r][c] === 'Départ') return;
+  if (sel && D.CITY[S.board[sel[0]][sel[1]]].fam === fam && !(sel[0] === r && sel[1] === c)) {
+    const a = S.board[sel[0]][sel[1]]; S.board[sel[0]][sel[1]] = S.board[r][c]; S.board[r][c] = a; sel = null; save();
+  } else sel = sel && sel[0] === r && sel[1] === c ? null : [r, c];
+  $('board').innerHTML = boardHTML(true);
+});
+const drawCard = () => { let n; do n = 1 + Math.floor(Math.random() * 5); while (n === S.card); return n; };
+$('draw').textContent = 'Tirer le plateau et la carte comptage';
+$('draw').onclick = () => { S.board = D.newBoard(); S.card = drawCard(); sel = null; save(); renderSetupOut(); $('setup-out').scrollIntoView({ behavior: 'smooth' }); };
+$('redraw-card').onclick = () => { S.card = drawCard(); save(); renderSetupOut(); };
+$('redraw-board').onclick = () => { S.board = D.newBoard(); sel = null; save(); renderSetupOut(); };
+$('start').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play'); };
+
+/* ---------- Partie ---------- */
+function renderPlay() {
+  $('play-card').innerHTML = cardHTML();
+  $('board2').innerHTML = boardHTML(false);
+  $('mv-btns').innerHTML = ['01', '04', '07'].map(s => `<button data-mv="${s}">Étape ${s}</button>`).join('');
+  const last = Object.keys(S.mv).sort().pop();
+  $('mv-out').innerHTML = last ? `<span>Étape ${last} :</span><span>Veylorn, bas <b>${S.mv[last][0]}</b></span><span>Orionis, bas <b>${S.mv[last][1]}</b></span>` : '';
+}
+$('mv-btns').addEventListener('click', e => {
+  const b = e.target.closest('[data-mv]'); if (!b) return;
+  const st = b.dataset.mv; delete S.mv[st];
+  const used = [0, 1].map(k => Object.values(S.mv).map(v => v[k]));
+  const pick = k => { const left = ['01','02','03','04','05','06','07','08','09'].filter(x => !used[k].includes(x)); return left[Math.floor(Math.random() * left.length)]; };
+  S.mv[st] = [pick(0), pick(1)]; save(); renderPlay();
+});
+$('to-score').onclick = () => { S.step = 'score'; save(); renderScore(); show('s-score'); };
+$('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play'); };
+
+/* ---------- Décompte ---------- */
+const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : `<div class="dot" style="background:${COLORS[p.color][1]}"></div>`;
+const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
+function renderScore() {
+  $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(p.name)}</h3><span class="hint">Touchez le score pour corriger</span></div><button data-pl="${i}"><span class="score">${result(p).total}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
+  $('to-results').disabled = !S.players.length;
+}
+$('pl-score').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) openCarnet(+b.dataset.pl); });
+$('new-carnet').onclick = () => { S.players.push({ name: 'Carnet ' + (S.players.length + 1), color: null, grid: null, bonus: 0, done: false }); openCarnet(S.players.length - 1); if (canLive) startLive(); else $('file').click(); };
+$('to-results').onclick = () => { S.step = 'results'; save(); renderResults(); show('s-results'); };
+
+/* ---------- Un carnet ---------- */
+let cur = -1, grid = null, det = null, photo = null, corners = null;
+function openCarnet(i) {
+  cur = i; const p = S.players[i];
+  $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name);
+  grid = p.grid ? p.grid.map(r => r.slice()) : null; det = null;
+  $('bonus').value = p.bonus || 0; renderColors();
+  $('corners').classList.add('hidden'); $('busy').classList.add('hidden'); $('pv-box').classList.add('hidden'); $('file').value = '';
+  $('c-photo').classList.toggle('hidden', !!grid);
+  $('c-grid').classList.toggle('hidden', !grid);
+  if (grid) renderCarnet();
+  show('s-carnet');
+}
+function renderColors() { const p = S.players[cur]; $('c-colors').innerHTML = COLORS.map(([n, c], k) => `<button data-c="${k}" class="${p.color === k ? 'on' : ''}" style="background:${c}" aria-label="${n}"></button>`).join(''); }
+$('c-colors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const p = S.players[cur], k = +b.dataset.c; const auto = /^Carnet \d+$/.test(p.name) || COLORS.some(x => x[0] === p.name); p.color = p.color === k ? null : k; if (auto) p.name = p.color == null ? 'Carnet ' + (cur + 1) : COLORS[k][0]; $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name); save(); renderColors(); });
+const dropUnfinished = () => { if (cur >= 0 && S.players[cur] && !S.players[cur].done) S.players.splice(cur, 1); save(); };
+$('c-back').onclick = () => { stopLive(); dropUnfinished(); renderScore(); show('s-score'); };
+$('c-del').onclick = () => { S.players.splice(cur, 1); save(); renderScore(); show('s-score'); };
+$('manual').onclick = () => { stopLive(); grid = empty(); det = null; $('pv-box').classList.add('hidden'); $('c-photo').classList.add('hidden'); $('c-grid').classList.remove('hidden'); renderCarnet(); };
+$('c-retake').onclick = () => { $('c-photo').classList.remove('hidden'); $('c-grid').classList.add('hidden'); $('file').value = ''; $('corners').classList.add('hidden'); };
+$('c-ok').onclick = () => { const p = S.players[cur]; p.grid = grid; p.bonus = Math.max(0, parseInt($('bonus').value) || 0); p.done = true; save(); renderScore(); show('s-score'); };
+$('bonus').addEventListener('input', () => renderCarnetScore());
+
+function renderCarnet() {
+  const cc = D.carnetCities(S.board);
+  let h = '';
+  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+    if (!D.valid(r, c)) { h += '<div class="cell void"></div>'; continue; }
+    const n = cc[r][c], city = D.CITY[n], st = grid[r][c], d = det && det[r][c];
+    const cls = ['cell', city.fam, st === 1 ? 'on' : '', st === 2 ? 'blk' : ''].join(' ');
+    h += `<div class="${cls}" data-g="${r},${c}" role="button" tabindex="0" aria-label="${esc(n)} ${['vide','pion','granit'][st]}"><span class="nm">${esc(n)}</span><b>${city.pts}</b>${d && d.odd && st === 1 ? '<span class="flag">?</span>' : ''}</div>`;
+  }
+  $('carnet').innerHTML = h; renderCarnetScore();
+}
+function tapCell(t) { const [r, c] = t.dataset.g.split(',').map(Number); grid[r][c] = (grid[r][c] + 1) % 3; if (det) det[r][c].odd = false; renderCarnet(); }
+$('carnet').addEventListener('click', e => { const t = e.target.closest('[data-g]'); if (t) tapCell(t); });
+$('carnet').addEventListener('keydown', e => { const t = e.target.closest('[data-g]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapCell(t); } });
+function breakdown(res) {
+  return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total}</span></td></tr></tbody></table>`;
+}
+function renderCarnetScore() {
+  const res = D.scorePlayer(grid, S.board, S.card, Math.max(0, parseInt($('bonus').value) || 0));
+  $('c-score').innerHTML = `<h3>Carte ${S.card} · ${esc(D.CARDS[S.card - 1].name)}</h3>` + breakdown(res);
+}
+
+/* photo et coins */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let drag = -1, rot = 0;
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; stopLive();
+  const url = URL.createObjectURL(f);
+  const img = new Image(); img.src = url; await img.decode();
+  photo = img; rot = 0; prepPhoto();
+  $('corners').classList.add('hidden'); $('busy').classList.remove('hidden');
+  setTimeout(() => {
+    let auto = null;
+    try { auto = D.autoCorners(src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height)); } catch (err) {}
+    $('busy').classList.add('hidden');
+    if (auto && auto.quality >= 0.4) { corners = auto.corners; runDetect(); }
+    else { $('c-msg').textContent = "Je n'ai pas trouvé le carnet sur la photo. Placez les coins à la main, ou reprenez une photo plus nette, le carnet entier bien à plat."; drawStage(); $('corners').classList.remove('hidden'); }
+  }, 40);
+});
+let src = null, M = 0; // canvas de travail à résolution réduite, marge autour de la photo
+function prepPhoto() {
+  const s = Math.min(1, 1600 / Math.max(photo.naturalWidth, photo.naturalHeight));
+  let w = Math.round(photo.naturalWidth * s), h = Math.round(photo.naturalHeight * s);
+  src = document.createElement('canvas');
+  if (rot % 2) [src.width, src.height] = [h, w]; else [src.width, src.height] = [w, h];
+  const c = src.getContext('2d', { willReadFrequently: true });
+  c.translate(src.width / 2, src.height / 2); c.rotate(rot * Math.PI / 2); c.drawImage(photo, -w / 2, -h / 2, w, h);
+  const W = src.width, H = src.height, m = 0.08;
+  corners = [[W * m, H * m], [W * (1 - m), H * m], [W * (1 - m), H * (1 - m)], [W * m, H * (1 - m)]];
+  M = Math.round(Math.max(W, H) * 0.06); cv.width = W + 2 * M; cv.height = H + 2 * M; drawStage();
+}
+$('rotate').onclick = () => { if (photo) { rot = (rot + 1) % 4; prepPhoto(); } };
+function drawStage(handles = true) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#111'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.translate(M, M); ctx.drawImage(src, 0, 0);
+  const H = D.mapper(corners), lw = Math.max(2, src.width / 400);
+  ctx.lineWidth = lw; ctx.strokeStyle = '#f0b340';
+  for (const [r, c] of D.CELLS) {
+    const q = D.slotQuad(r, c).map(([x, y]) => H(x, y));
+    ctx.beginPath(); q.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke();
+  }
+  ctx.strokeStyle = '#fff'; ctx.setLineDash([lw * 4, lw * 3]);
+  ctx.beginPath(); corners.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  const R = src.width / 34;
+  if (handles) corners.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fillStyle = 'rgba(226,163,58,.35)'; ctx.fill(); ctx.lineWidth = lw * 1.5; ctx.strokeStyle = '#e2a33a'; ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, lw * 1.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); });
+}
+const toCanvas = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width - M, (e.clientY - b.top) * cv.height / b.height - M]; };
+let grab = null;
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = toCanvas(e); let best = -1, bd = Infinity;
+  corners.forEach(([cx, cy], k) => { const d = Math.hypot(cx - x, cy - y); if (d < bd) { bd = d; best = k; } });
+  if (bd < cv.width / 6) { drag = best; grab = [corners[best][0] - x, corners[best][1] - y]; cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+});
+cv.addEventListener('pointermove', e => { if (drag < 0) return; const [x, y] = toCanvas(e); corners[drag] = [x + grab[0], y + grab[1]]; drawStage(); });
+const up = () => { drag = -1; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+$('detect').onclick = () => runDetect();
+$('adjust').onclick = () => { $('c-msg').textContent = ''; drawStage(); $('c-grid').classList.add('hidden'); $('c-photo').classList.remove('hidden'); $('corners').classList.remove('hidden'); };
+function runDetect() {
+  const img = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height);
+  det = D.detect(img, corners);
+  grid = empty(); for (const [r, c] of D.CELLS) grid[r][c] = det[r][c].state;
+  drawStage(false); const pv = $('pv'); pv.width = cv.width; pv.height = cv.height; pv.getContext('2d').drawImage(cv, 0, 0);
+  $('pv-box').classList.remove('hidden');
+  $('c-photo').classList.add('hidden'); $('c-grid').classList.remove('hidden'); renderCarnet();
+}
+
+/* scan en direct : caméra continue, le carnet est lu dès qu'il est stable */
+let canLive = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext;
+try { canLive = canLive && (document.featurePolicy ? document.featurePolicy.allowsFeature('camera') : window.top === window); } catch (e) { canLive = false; }
+let stream = null, liveOn = false, lastC = null, stable = 0;
+const vid = $('vid'), ovc = $('ov');
+$('live-start').classList.toggle('hidden', !canLive); $('file-lbl').classList.toggle('main', !canLive);
+async function startLive() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) {
+    canLive = false; $('live-start').classList.add('hidden');
+    $('c-msg').textContent = ''; return;
+  }
+  vid.srcObject = stream; await vid.play().catch(() => {});
+  $('live').classList.remove('hidden'); $('corners').classList.add('hidden');
+  $('live-msg').textContent = 'Cadrez tout le carnet, bien à plat, vu de dessus.';
+  liveOn = true; lastC = null; stable = 0; setTimeout(liveTick, 300);
+}
+function stopLive() {
+  liveOn = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
+  $('live').classList.add('hidden');
+}
+$('live-start').onclick = () => startLive();
+$('live-stop').onclick = () => stopLive();
+function frameGrab(maxSide) {
+  const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw) return null;
+  const s = Math.min(1, maxSide / Math.max(vw, vh)), c = document.createElement('canvas');
+  c.width = Math.round(vw * s); c.height = Math.round(vh * s);
+  c.getContext('2d', { willReadFrequently: true }).drawImage(vid, 0, 0, c.width, c.height); return c;
+}
+function liveTick() {
+  if (!liveOn) return;
+  const c = frameGrab(800); if (!c) { setTimeout(liveTick, 200); return; }
+  const r = D.autoCorners(c.getContext('2d').getImageData(0, 0, c.width, c.height));
+  ovc.width = c.width; ovc.height = c.height; const g = ovc.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  if (r.quality >= 0.5) {
+    const H = D.mapper(r.corners); g.lineWidth = 2; g.strokeStyle = '#f0b340';
+    for (const [rr, cc] of D.CELLS) { const q = D.slotQuad(rr, cc).map(([x, y]) => H(x, y)); g.beginPath(); q.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); }
+    const moved = lastC ? Math.max(...r.corners.map((p, k) => Math.hypot(p[0] - lastC[k][0], p[1] - lastC[k][1]))) / c.width : 1;
+    stable = moved < 0.02 ? stable + 1 : 0; lastC = r.corners;
+    $('live-msg').textContent = stable ? 'Carnet trouvé, ne bougez plus…' : 'Carnet trouvé, tenez le téléphone immobile.';
+    if (stable >= 1) {
+      // image nette en plus grande taille pour lire les pions
+      const big = frameGrab(1600); src = big; photo = null; rot = 0;
+      const k = big.width / c.width; corners = r.corners.map(([x, y]) => [x * k, y * k]);
+      M = Math.round(Math.max(big.width, big.height) * 0.06); cv.width = big.width + 2 * M; cv.height = big.height + 2 * M;
+      const a2 = D.autoCorners(big.getContext('2d').getImageData(0, 0, big.width, big.height));
+      if (a2.quality >= r.quality) corners = a2.corners;
+      stopLive(); runDetect(); return;
+    }
+  } else { stable = 0; lastC = null; $('live-msg').textContent = 'Cadrez tout le carnet, bien à plat, vu de dessus.'; }
+  setTimeout(liveTick, 120);
+}
+
+/* ---------- Classement ---------- */
+function renderResults() {
+  const k = D.CARDS[S.card - 1];
+  $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
+  const rows = S.players.map(p => ({ p, r: result(p) })).sort((a, b) => b.r.total - a.r.total || b.r.nR - a.r.nR || b.r.nB - a.r.nB);
+  let pos = 0;
+  $('ranking').innerHTML = rows.map((x, i) => {
+    const prev = rows[i - 1];
+    if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1;
+    return `<div class="rank ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}</span>${dotHTML(x.p)}<div><h3>${esc(x.p.name)}</h3><details><summary>Détail</summary>${breakdown(x.r)}</details></div><span class="score">${x.r.total}</span></div>`;
+  }).join('');
+}
+$('r-back').onclick = () => { S.step = 'score'; save(); renderScore(); show('s-score'); };
+$('new-game').onclick = () => {
+  S = fresh(); save(); renderSetupOut(); show('s-setup');
+};
+
+/* ---------- Quitter ---------- */
+$('quit').onclick = () => { $('modal').classList.remove('hidden'); $('m-no').focus(); };
+$('m-no').onclick = () => $('modal').classList.add('hidden');
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.add('hidden'); });
+$('m-yes').onclick = () => { $('modal').classList.add('hidden'); S = fresh(); save(); sel = null; renderSetupOut(); show('s-setup'); };
+
+/* ---------- Démarrage ---------- */
+function start(data) {
+  load();
+  renderSetupOut();
+  if (S.step === 'play' && S.board) { renderPlay(); show('s-play'); }
+  else if (S.step === 'score' && S.board) { renderScore(); show('s-score'); }
+  else if (S.step === 'results' && S.board) { renderResults(); show('s-results'); }
+  else show('s-setup');
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
