@@ -151,7 +151,8 @@ details summary{cursor:pointer;color:var(--soft)}
  <div id="c-grid" class="hidden">
   <div id="pv-box" class="hidden"><canvas id="pv" class="pv"></canvas><div class="row"><button id="adjust">Ajuster le cadrage</button></div></div>
   <p class="hint">Vérifiez : touchez une case pour changer son état (vide, pion, bloc de granit). Un point d'interrogation signale une couleur inattendue.</p>
-  <div id="carnet" class="carnet"></div>
+  <p class="hint" style="text-align:center;margin:10px 0 0">Haut du plateau (01‑02)</p>
+  <div id="carnet" class="board"></div>
   <div class="legend"><span><i style="background:var(--red)"></i>Pion Confins</span><span><i style="background:var(--blue)"></i>Pion Commune</span><span><i style="background:#26232a"></i>Granit</span></div>
   <div class="card"><label for="bonus"><h3>Cartes bonus et autres points</h3></label><p class="hint">Total des cartes Bonus gagnées (2 à 6 points chacune).</p><input id="bonus" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
   <div class="card" id="c-score"></div>
@@ -287,8 +288,10 @@ $('bonus').addEventListener('input', () => renderCarnetScore());
 function renderCarnet() {
   const cc = D.carnetCities(S.board);
   let h = '';
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
-    if (!D.valid(r, c)) { h += '<div class="cell void"></div>'; continue; }
+  // affichage dans le sens du plateau (01-02 en haut) : case (br, bc) du plateau = case (4 - bc, br) du carnet
+  for (let br = 0; br < 5; br++) for (let bc = 0; bc < 5; bc++) {
+    if (!D.valid(br, bc)) { h += '<div class="cell void"></div>'; continue; }
+    const r = 4 - bc, c = br;
     const n = cc[r][c], city = D.CITY[n], st = grid[r][c], d = det && det[r][c];
     const cls = ['cell', city.fam, st === 1 ? 'on' : '', st === 2 ? 'blk' : ''].join(' ');
     h += `<div class="${cls}" data-g="${r},${c}" role="button" tabindex="0" aria-label="${esc(n)} ${['vide','pion','granit'][st]}"><span class="nm">${esc(n)}</span><b>${city.pts}</b>${d && d.odd && st === 1 ? '<span class="flag">?</span>' : ''}</div>`;
