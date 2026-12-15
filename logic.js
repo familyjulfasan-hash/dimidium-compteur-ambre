@@ -294,7 +294,7 @@
       for (let y = 0; y < h; y++) { o[y * w + x] = s / (2 * r + 1); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
     return o;
   }
-  function autoCorners(img) {
+  function autoCorners(img, start) {
     const f = Math.max(1, Math.round(Math.max(img.width, img.height) / 520));
     const w = Math.floor(img.width / f), h = Math.floor(img.height / f), D = img.data;
     const L = new Float32Array(w * h);
@@ -314,6 +314,9 @@
       for (const [du, dv, wt] of SH) for (const [u, v] of pts) { const [x, y] = H(u + du, v + dv); const xi = x | 0, yi = y | 0; if (xi >= 0 && yi >= 0 && xi < w && yi < h) s += wt * map[yi * w + xi]; }
       return s / pts.length;
     };
+    const starts = [];
+    if (start) starts.push(start.map(([x, y]) => [x / f, y / f]));
+    else {
     // 1) recherche grossière sur une image réduite 4 fois, très floutée
     const q = 4, w4 = Math.floor(w / q), h4 = Math.floor(h / q), m4 = new Float32Array(w4 * h4);
     for (let y = 0; y < h4; y++) for (let x = 0; x < w4; x++) { let t = 0; for (let j = 0; j < q; j++) for (let i = 0; i < q; i++) t += line[(y * q + j) * w + x * q + i]; m4[y * w4 + x] = t; }
@@ -339,12 +342,16 @@
     cands.sort((a, b) => b[0] - a[0]);
     const tops = [];
     for (const c of cands) { if (tops.every(t => Math.hypot(t[2] - c[2], t[3] - c[3]) > 0.06 * w || Math.abs(t[4] - c[4]) > 0.08 * w || t[1] !== c[1])) tops.push(c); if (tops.length >= 4) break; }
-    // 2) affinage coin par coin des meilleurs candidats
-    let cs = null, bestFine = -Infinity;
     for (const [, rot, cx, cy, bw, bh] of tops) {
       const P = [[cx - bw / 2, cy - bh / 2], [cx + bw / 2, cy - bh / 2], [cx + bw / 2, cy + bh / 2], [cx - bw / 2, cy + bh / 2]];
-      let c = rot ? [P[1], P[2], P[3], P[0]] : P;
-      for (const [map, steps, pts] of [[wide, [8, 5], dense], [coarse, [4, 2], dense], [wide, [6, 3], slots], [coarse, [3, 1.5], slots], [fine, [1, 0.5], slots]]) {
+      starts.push(rot ? [P[1], P[2], P[3], P[0]] : P);
+    }
+    }
+    // 2) affinage coin par coin
+    const stages = start ? [[wide, [4, 2], slots], [coarse, [2, 1], slots], [fine, [1, 0.5], slots]] : [[wide, [8, 5], dense], [coarse, [4, 2], dense], [wide, [6, 3], slots], [coarse, [3, 1.5], slots], [fine, [1, 0.5], slots]];
+    let cs = null, bestFine = -Infinity;
+    for (let c of starts) {
+      for (const [map, steps, pts] of stages) {
         let cur = score(c, map, pts);
         for (const st of steps) {
           let improved = true, guard = 0;
@@ -369,7 +376,7 @@
         const g = ([x, y]) => (x >= 0 && y >= 0 && x < w && y < h) ? fine[(y | 0) * w + (x | 0)] : 0;
         t1 += g(a); t2 += g(b);
       }
-      if (t2 > t1) cs = [cs[2], cs[3], cs[0], cs[1]];
+      if (t2 > t1 && !start) cs = [cs[2], cs[3], cs[0], cs[1]];
     }
     // qualité : nombre de cases dont le contour se voit nettement sur la photo
     const Hq2 = homography([[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]], cs);

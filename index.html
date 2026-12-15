@@ -138,8 +138,8 @@ details summary{cursor:pointer;color:var(--soft)}
  <h2 id="c-title">Carnet</h2>
  <div class="card"><h3>Couleur du voyageur (facultatif)</h3><div class="colors" id="c-colors" style="margin-top:8px"></div></div>
  <div id="c-photo">
-  <div id="live" class="hidden"><div class="stage"><video id="vid" playsinline muted autoplay style="display:block;width:100%"></video><canvas id="ov" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div><p class="hint" id="live-msg">Cadrez tout le carnet, bien à plat, vu de dessus.</p><div class="row"><button id="live-stop">Arrêter la caméra</button></div></div>
-  <div class="row"><button class="main" id="live-start">Scanner en direct</button><label class="btn" id="file-lbl" for="file">Prendre une photo</label><input id="file" type="file" accept="image/*" capture="environment" class="hidden"><button id="manual">Saisir à la main</button></div>
+  <div id="live" class="hidden"><p class="hint">Tenez le téléphone droit, au-dessus du carnet posé à plat, le côté 01‑02 en haut. Faites coïncider les cases du carnet avec le gabarit doré, puis prenez la photo.</p><div class="stage"><video id="vid" playsinline muted autoplay class="hidden"></video><canvas id="ov" style="display:block;width:100%"></canvas></div><div class="row"><button class="main" id="shoot">Prendre la photo</button><button id="live-stop">Annuler</button></div></div>
+  <div class="row"><button class="main" id="live-start">Photographier avec le gabarit</button><label class="btn" id="file-lbl" for="file">Prendre une photo</label><input id="file" type="file" accept="image/*" capture="environment" class="hidden"><button id="manual">Saisir à la main</button></div>
   <p id="busy" class="hint hidden">Lecture du carnet…</p>
   <div id="corners" class="hidden">
    <p class="hint" id="c-msg"></p>
@@ -370,59 +370,71 @@ function runDetect() {
   $('c-photo').classList.add('hidden'); $('c-grid').classList.remove('hidden'); renderCarnet();
 }
 
-/* scan en direct : caméra continue, le carnet est lu dès qu'il est stable */
+/* photo avec gabarit : la caméra s'affiche avec les cases du carnet par-dessus */
 let canLive = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && window.isSecureContext;
 try { canLive = canLive && (document.featurePolicy ? document.featurePolicy.allowsFeature('camera') : window.top === window); } catch (e) { canLive = false; }
-let stream = null, liveOn = false, lastC = null, stable = 0;
+let stream = null, liveOn = false;
 const vid = $('vid'), ovc = $('ov');
 $('live-start').classList.toggle('hidden', !canLive); $('file-lbl').classList.toggle('main', !canLive);
-async function startLive() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-  } catch (e) {
-    canLive = false; $('live-start').classList.add('hidden');
-    $('c-msg').textContent = ''; return;
+// position du gabarit dans une image w×h : carnet tourné d'un quart de tour, côté 01-02 en haut
+function templateCorners(w, h) {
+  const G = D.GEO, A = (G.frame[3] - G.frame[1]) / (G.frame[2] - G.frame[0]);
+  let bw = w * 0.9, bh = bw / A; if (bh > h * 0.9) { bh = h * 0.9; bw = bh * A; }
+  const x0 = (w - bw) / 2, y0 = (h - bh) / 2, x1 = x0 + bw, y1 = y0 + bh;
+  // coins du cadre du carnet (haut-gauche, haut-droit, bas-droit, bas-gauche) sur l'écran
+  return [[x1, y0], [x1, y1], [x0, y1], [x0, y0]];
+}
+function drawTemplate(g, cs, lw) {
+  const H = D.mapper(cs), G = D.GEO;
+  g.lineWidth = lw; g.strokeStyle = '#f0b340'; g.shadowColor = '#000a'; g.shadowBlur = lw * 2;
+  for (const [r, c] of D.CELLS) { const q = D.slotQuad(r, c).map(([x, y]) => H(x, y)); g.beginPath(); q.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); }
+  g.shadowBlur = 0;
+  const fs = Math.round(lw * 9);
+  g.font = `700 ${fs}px Cinzel, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [lab, v, col] of [['01', G.gy + G.py * 3, '#d6ce46'], ['02', G.gy + G.py * 1.4, '#ce4680']]) {
+    const [x, y] = H(G.gx - 180, v);
+    g.fillStyle = col; g.beginPath(); g.arc(x, y, fs * 0.95, 0, 7); g.fill();
+    g.fillStyle = '#2b2420'; g.fillText(lab, x, y + 1);
   }
+  const [hx, hy] = H(G.gx - 180, G.gy + G.py * 2.2);
+  g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = lw * 3; g.font = `600 ${Math.round(fs * 0.8)}px "Cormorant Garamond", Georgia, serif`;
+  g.fillText('haut du carnet', hx, hy - fs * 1.9); g.shadowBlur = 0;
+}
+async function startLive() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false }); }
+  catch (e) { canLive = false; $('live-start').classList.add('hidden'); $('file-lbl').classList.add('main'); return; }
   vid.srcObject = stream; await vid.play().catch(() => {});
   $('live').classList.remove('hidden'); $('corners').classList.add('hidden');
-  $('live-msg').textContent = 'Cadrez tout le carnet, bien à plat, vu de dessus.';
-  liveOn = true; lastC = null; stable = 0; setTimeout(liveTick, 300);
+  liveOn = true; requestAnimationFrame(liveDraw);
 }
-function stopLive() {
-  liveOn = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null;
-  $('live').classList.add('hidden');
+function stopLive() { liveOn = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('live').classList.add('hidden'); }
+function liveDraw() {
+  if (!liveOn) return;
+  const w = vid.videoWidth, h = vid.videoHeight;
+  if (w) {
+    if (ovc.width !== w || ovc.height !== h) { ovc.width = w; ovc.height = h; }
+    const g = ovc.getContext('2d'); g.drawImage(vid, 0, 0, w, h);
+    drawTemplate(g, templateCorners(w, h), Math.max(2, Math.min(w, h) / 260));
+  }
+  requestAnimationFrame(liveDraw);
 }
 $('live-start').onclick = () => startLive();
 $('live-stop').onclick = () => stopLive();
-function frameGrab(maxSide) {
-  const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw) return null;
-  const s = Math.min(1, maxSide / Math.max(vw, vh)), c = document.createElement('canvas');
-  c.width = Math.round(vw * s); c.height = Math.round(vh * s);
-  c.getContext('2d', { willReadFrequently: true }).drawImage(vid, 0, 0, c.width, c.height); return c;
-}
-function liveTick() {
-  if (!liveOn) return;
-  const c = frameGrab(800); if (!c) { setTimeout(liveTick, 200); return; }
-  const r = D.autoCorners(c.getContext('2d').getImageData(0, 0, c.width, c.height));
-  ovc.width = c.width; ovc.height = c.height; const g = ovc.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-  if (r.quality >= 0.5) {
-    const H = D.mapper(r.corners); g.lineWidth = 2; g.strokeStyle = '#f0b340';
-    for (const [rr, cc] of D.CELLS) { const q = D.slotQuad(rr, cc).map(([x, y]) => H(x, y)); g.beginPath(); q.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); }
-    const moved = lastC ? Math.max(...r.corners.map((p, k) => Math.hypot(p[0] - lastC[k][0], p[1] - lastC[k][1]))) / c.width : 1;
-    stable = moved < 0.02 ? stable + 1 : 0; lastC = r.corners;
-    $('live-msg').textContent = stable ? 'Carnet trouvé, ne bougez plus…' : 'Carnet trouvé, tenez le téléphone immobile.';
-    if (stable >= 1) {
-      // image nette en plus grande taille pour lire les pions
-      const big = frameGrab(1600); src = big; photo = null; rot = 0;
-      const k = big.width / c.width; corners = r.corners.map(([x, y]) => [x * k, y * k]);
-      M = Math.round(Math.max(big.width, big.height) * 0.06); cv.width = big.width + 2 * M; cv.height = big.height + 2 * M;
-      const a2 = D.autoCorners(big.getContext('2d').getImageData(0, 0, big.width, big.height));
-      if (a2.quality >= r.quality) corners = a2.corners;
-      stopLive(); runDetect(); return;
-    }
-  } else { stable = 0; lastC = null; $('live-msg').textContent = 'Cadrez tout le carnet, bien à plat, vu de dessus.'; }
-  setTimeout(liveTick, 120);
-}
+$('shoot').onclick = () => {
+  const vw = vid.videoWidth, vh = vid.videoHeight; if (!vw) return;
+  const k = Math.min(1, 1600 / Math.max(vw, vh)), big = document.createElement('canvas');
+  big.width = Math.round(vw * k); big.height = Math.round(vh * k);
+  big.getContext('2d', { willReadFrequently: true }).drawImage(vid, 0, 0, big.width, big.height);
+  stopLive();
+  src = big; photo = null; rot = 0;
+  M = Math.round(Math.max(big.width, big.height) * 0.06); cv.width = big.width + 2 * M; cv.height = big.height + 2 * M;
+  corners = templateCorners(big.width, big.height);
+  $('busy').classList.remove('hidden');
+  setTimeout(() => {
+    try { const r = D.autoCorners(big.getContext('2d').getImageData(0, 0, big.width, big.height), corners); if (r.quality >= 0.3) corners = r.corners; } catch (e) {}
+    $('busy').classList.add('hidden'); runDetect();
+  }, 40);
+};
 
 /* ---------- Classement ---------- */
 function renderResults() {
