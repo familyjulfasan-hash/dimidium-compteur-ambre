@@ -186,6 +186,15 @@
 
   function scorePlayer(grid, board, cardN, bonus) {
     const cc = carnetCities(board);
+    // état 3 : pion de la mauvaise couleur (bleu sur le pourtour, rouge au centre)
+    let bOnR = 0, rOnB = 0;
+    for (const [r, c] of CELLS) if (grid[r][c] === 3) { if (outer(r, c)) bOnR++; else rOnB++; }
+    if (bOnR || rOnB) {
+      const errors = [];
+      if (bOnR) errors.push(`${bOnR} cité(s) commune(s) sur zone Cités des confins interdit`);
+      if (rOnB) errors.push(`${rOnB} cité(s) des confins sur zone Cités Communes interdit`);
+      return { invalid: true, errors, bOnR, rOnB, total: null, nR: 0, nB: 0 };
+    }
     let visits = 0, nR = 0, nB = 0;
     const cities = [];
     for (const [r, c] of CELLS) if (grid[r][c] === 1) {
@@ -268,7 +277,8 @@
       if (Math.max(fr, fb) > 0.12) { state = 1; seen = fr > fb ? 'R' : 'B'; }
       else if (fk > 0.2) state = 2;
       const expected = outer(R, C) ? 'R' : 'B';
-      out[R][C] = { state, seen, odd: state === 1 && seen !== expected, conf: Math.max(fr, fb, fk) };
+      if (state === 1 && seen !== expected) state = 3; // pion de la mauvaise couleur pour cette zone
+      out[R][C] = { state, seen, conf: Math.max(fr, fb, fk) };
     }
     return out;
   }

@@ -52,6 +52,8 @@ input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,s
 .cell .nm{overflow-wrap:anywhere}
 .cell.on.R{background:var(--red);color:#fff}.cell.on.B{background:var(--blue);color:#fff}
 .cell.blk{background:#26232a;color:#cfc8bd;border-color:#26232a}
+.cell.R.bad{background:var(--blue)}.cell.B.bad{background:var(--red)}.cell.bad{outline:3px dashed #e2a33a;outline-offset:1px}
+.err{border:2px solid var(--red);border-radius:10px;padding:10px 12px;color:var(--ink)}.err p:not(.hint){font-weight:700;color:var(--red)}
 .cell .flag{position:absolute;top:-7px;right:-7px;background:var(--amber);color:#2b2016;border-radius:50%;width:20px;height:20px;font:700 13px/20px sans-serif}
 .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);font-size:16px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
@@ -150,7 +152,7 @@ details summary{cursor:pointer;color:var(--soft)}
  </div>
  <div id="c-grid" class="hidden">
   <div id="pv-box" class="hidden"><canvas id="pv" class="pv"></canvas><div class="row"><button id="adjust">Ajuster le cadrage</button></div></div>
-  <p class="hint">Vérifiez : touchez une case pour changer son état (vide, pion, bloc de granit). Un point d'interrogation signale une couleur inattendue.</p>
+  <p class="hint">Vérifiez : touchez une case pour changer son état (vide, bon pion, pion de l'autre couleur, bloc de granit). Une croix marque un pion sur une zone interdite.</p>
   <p class="hint" style="text-align:center;margin:10px 0 0">Haut du plateau (01‑02)</p>
   <div id="carnet" class="board"></div>
   <div class="legend"><span><i style="background:var(--red)"></i>Pion Confins</span><span><i style="background:var(--blue)"></i>Pion Commune</span><span><i style="background:#26232a"></i>Granit</span></div>
@@ -255,7 +257,7 @@ $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-
 const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : `<div class="dot" style="background:${COLORS[p.color][1]}"></div>`;
 const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
 function renderScore() {
-  $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(p.name)}</h3><span class="hint">Touchez le score pour corriger</span></div><button data-pl="${i}"><span class="score">${result(p).total}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
+  $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(p.name)}</h3><span class="hint">${result(p).invalid ? 'Carnet à corriger' : 'Touchez le score pour corriger'}</span></div><button data-pl="${i}"><span class="score">${result(p).total ?? '—'}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
   $('to-results').disabled = !S.players.length;
 }
 $('pl-score').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) openCarnet(+b.dataset.pl); });
@@ -293,20 +295,23 @@ function renderCarnet() {
     if (!D.valid(br, bc)) { h += '<div class="cell void"></div>'; continue; }
     const r = 4 - bc, c = br;
     const n = cc[r][c], city = D.CITY[n], st = grid[r][c], d = det && det[r][c];
-    const cls = ['cell', city.fam, st === 1 ? 'on' : '', st === 2 ? 'blk' : ''].join(' ');
-    h += `<div class="${cls}" data-g="${r},${c}" role="button" tabindex="0" aria-label="${esc(n)} ${['vide','pion','granit'][st]}"><span class="nm">${esc(n)}</span><b>${city.pts}</b>${d && d.odd && st === 1 ? '<span class="flag">?</span>' : ''}</div>`;
+    const cls = ['cell', city.fam, st === 1 || st === 3 ? 'on' : '', st === 3 ? 'bad' : '', st === 2 ? 'blk' : ''].join(' ');
+    const lab = st === 3 ? (city.fam === 'R' ? 'pion bleu, interdit' : 'pion rouge, interdit') : ['vide', 'pion', 'granit'][st];
+    h += `<div class="${cls}" data-g="${r},${c}" role="button" tabindex="0" aria-label="${esc(n)} ${lab}"><span class="nm">${esc(n)}</span><b>${city.pts}</b>${st === 3 ? '<span class="flag">✕</span>' : ''}</div>`;
   }
   $('carnet').innerHTML = h; renderCarnetScore();
 }
-function tapCell(t) { const [r, c] = t.dataset.g.split(',').map(Number); grid[r][c] = (grid[r][c] + 1) % 3; if (det) det[r][c].odd = false; renderCarnet(); }
+function tapCell(t) { const [r, c] = t.dataset.g.split(',').map(Number); grid[r][c] = { 0: 1, 1: 3, 3: 2, 2: 0 }[grid[r][c]] ?? 0; renderCarnet(); }
 $('carnet').addEventListener('click', e => { const t = e.target.closest('[data-g]'); if (t) tapCell(t); });
 $('carnet').addEventListener('keydown', e => { const t = e.target.closest('[data-g]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapCell(t); } });
 function breakdown(res) {
+  if (res.invalid) return `<div class="err">${res.errors.map(e => `<p>${esc(e)}</p>`).join('')}<p class="hint">Points non comptés : corrigez les emplacements marqués d'une croix sur le carnet.</p></div>`;
   return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total}</span></td></tr></tbody></table>`;
 }
 function renderCarnetScore() {
   const res = D.scorePlayer(grid, S.board, S.card, Math.max(0, parseInt($('bonus').value) || 0));
   $('c-score').innerHTML = `<h3>Carte ${S.card} · ${esc(D.CARDS[S.card - 1].name)}</h3>` + breakdown(res);
+  $('c-ok').disabled = !!res.invalid;
 }
 
 /* photo et coins */
@@ -443,12 +448,12 @@ $('shoot').onclick = () => {
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
-  const rows = S.players.map(p => ({ p, r: result(p) })).sort((a, b) => b.r.total - a.r.total || b.r.nR - a.r.nR || b.r.nB - a.r.nB);
+  const rows = S.players.map(p => ({ p, r: result(p) })).sort((a, b) => (b.r.total ?? -1) - (a.r.total ?? -1) || b.r.nR - a.r.nR || b.r.nB - a.r.nB);
   let pos = 0;
   $('ranking').innerHTML = rows.map((x, i) => {
     const prev = rows[i - 1];
     if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1;
-    return `<div class="rank ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}</span>${dotHTML(x.p)}<div><h3>${esc(x.p.name)}</h3><details><summary>Détail</summary>${breakdown(x.r)}</details></div><span class="score">${x.r.total}</span></div>`;
+    return `<div class="rank ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}</span>${dotHTML(x.p)}<div><h3>${esc(x.p.name)}</h3><details><summary>Détail</summary>${breakdown(x.r)}</details></div><span class="score">${x.r.total ?? '—'}</span></div>`;
   }).join('');
 }
 $('r-back').onclick = () => { S.step = 'score'; save(); renderScore(); show('s-score'); };
