@@ -54,7 +54,6 @@ input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,s
 .cell.void{visibility:hidden}
 .cell b{font:700 15px Cinzel,serif}
 .cell.dep{background:light-dark(#f3e6c8,#3a3226)}
-.cell.mv{box-shadow:inset 0 0 0 2px #7648a8}
 .cell.sel{outline:3px solid var(--amber)}
 .cell .nm{overflow-wrap:anywhere}
 .cell.on.R{background:var(--red);color:#fff}.cell.on.B{background:var(--blue);color:#fff}
@@ -89,8 +88,6 @@ header{flex-wrap:wrap}
 .pv{width:100%;border-radius:10px;display:block;margin-top:8px}
 video{background:#000}
 details summary{cursor:pointer;color:var(--soft)}
-.mv-out{display:flex;gap:16px;flex-wrap:wrap;font-size:18px}
-.mv-out b{font-family:Cinzel,serif;color:#7648a8}
 @media(prefers-reduced-motion:no-preference){.cell{transition:background .15s}}
 </style>
 </head>
@@ -109,7 +106,7 @@ details summary{cursor:pointer;color:var(--soft)}
   <h2>Le plateau</h2>
   <p class="hint">Posez les cartes Cités comme ci-dessous, le plateau vu du côté des numéros 01‑02 en haut. Touchez deux cités de la même famille pour les échanger.</p>
   <div id="board" class="board"></div>
-  <div class="legend"><span><i style="background:var(--red)"></i>Cités des Confins</span><span><i style="background:var(--blue)"></i>Cités Communes</span><span><i style="box-shadow:inset 0 0 0 2px #7648a8"></i>Cité mouvante</span></div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Cités des Confins</span><span><i style="background:var(--blue)"></i>Cités Communes</span></div>
   <h2>Carte comptage</h2>
   <div id="drawn" class="drawn"></div>
   <div class="row"><button id="redraw-card">Tirer une autre carte</button><button id="redraw-board">Retirer le plateau</button></div>
@@ -122,12 +119,6 @@ details summary{cursor:pointer;color:var(--soft)}
  <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
  <h2>Partie en cours</h2>
  <div id="play-card" class="drawn"></div>
- <div class="card">
-  <h3>Cités mouvantes</h3>
-  <p class="hint">Aux étapes 01, 04 et 07, tirez le bas de Veylorn et d'Orionis.</p>
-  <div class="row" id="mv-btns"></div>
-  <div id="mv-out" class="mv-out"></div>
- </div>
  <details class="card"><summary>Revoir le plateau</summary><div id="board2" class="board"></div></details>
  <div class="row"><button class="main" id="to-score">Fin de partie : compter les scores</button></div>
 </section>
@@ -188,7 +179,7 @@ const COLORS = [['Blanc','#ffffff'],['Rouge','#d61e33'],['Jaune','#ffe600'],['Ro
 const KEY = 'dimidium-partie-v1';
 const empty = () => [...Array(5)].map(() => Array(5).fill(0));
 let S;
-const fresh = () => ({ step: 'setup', players: [], board: null, card: null, mv: {} });
+const fresh = () => ({ step: 'setup', players: [], board: null, card: null });
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY)) } catch (e) {}
   if (!S || !S.players) S = window.claude?.hot?.data?.players ? window.claude.hot.data : fresh();
@@ -210,7 +201,7 @@ function boardHTML(swap) {
   for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
     if (!D.valid(r, c)) { h += '<div class="cell void"></div>'; continue; }
     const n = S.board[r][c], city = D.CITY[n];
-    const cls = ['cell', city.fam, n === 'Départ' ? 'dep' : '', D.MOUVANTES.includes(n) ? 'mv' : '', swap && sel && sel[0] === r && sel[1] === c ? 'sel' : ''].join(' ');
+    const cls = ['cell', city.fam, n === 'Départ' ? 'dep' : '', swap && sel && sel[0] === r && sel[1] === c ? 'sel' : ''].join(' ');
     h += `<div class="${cls}" ${swap ? `data-rc="${r},${c}" role="button" tabindex="0"` : ''}><span class="nm">${esc(n)}</span><b>${city.pts}</b></div>`;
   }
   return h;
@@ -246,17 +237,7 @@ $('start').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play
 function renderPlay() {
   $('play-card').innerHTML = cardHTML();
   $('board2').innerHTML = boardHTML(false);
-  $('mv-btns').innerHTML = ['01', '04', '07'].map(s => `<button data-mv="${s}">Étape ${s}</button>`).join('');
-  const last = Object.keys(S.mv).sort().pop();
-  $('mv-out').innerHTML = last ? `<span>Étape ${last} :</span><span>Veylorn, bas <b>${S.mv[last][0]}</b></span><span>Orionis, bas <b>${S.mv[last][1]}</b></span>` : '';
 }
-$('mv-btns').addEventListener('click', e => {
-  const b = e.target.closest('[data-mv]'); if (!b) return;
-  const st = b.dataset.mv; delete S.mv[st];
-  const used = [0, 1].map(k => Object.values(S.mv).map(v => v[k]));
-  const pick = k => { const left = ['01','02','03','04','05','06','07','08','09'].filter(x => !used[k].includes(x)); return left[Math.floor(Math.random() * left.length)]; };
-  S.mv[st] = [pick(0), pick(1)]; save(); renderPlay();
-});
 $('to-score').onclick = () => { S.step = 'score'; save(); renderScore(); show('s-score'); };
 $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play'); };
 

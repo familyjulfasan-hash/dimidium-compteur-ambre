@@ -10,7 +10,6 @@
     ['Siltys', 5, 'S'], ['Cryos', 7, 'S'], ['Xyliah', 7, 'S'], ['Thalaw', 5, 'S'],
     ['Aerozar', 6, 'E'], ['Kal-Prime', 6, 'E'], ['Orionis', 6, 'E'], ['Vaporis', 6, 'E']
   ];
-  const MOUVANTES = ['Veylorn', 'Orionis'];
 
   const valid = (r, c) => r >= 0 && r < 5 && c >= 0 && c < 5 && !((r === 0 || r === 4) && (c === 0 || c === 4));
   const outer = (r, c) => r === 0 || r === 4 || c === 0 || c === 4;
@@ -404,5 +403,5 @@
     return { corners: cs.map(([x, y]) => [x * f + f / 2, y * f + f / 2]), quality: okSlots / 21 };
   }
 
-  root.Dimidium = { autoCorners, COMMUNES, CONFINS, DEPART, MOUVANTES, CITY, CELLS, CARDS, valid, outer, newBoard, carnetCities, carnetToBoard, scorePlayer, detect, mapper, slotQuad, GEO, shuffle, longestChain };
+  root.Dimidium = { autoCorners, COMMUNES, CONFINS, DEPART, CITY, CELLS, CARDS, valid, outer, newBoard, carnetCities, carnetToBoard, scorePlayer, detect, mapper, slotQuad, GEO, shuffle, longestChain };
 })(typeof window !== 'undefined' ? window : globalThis);
