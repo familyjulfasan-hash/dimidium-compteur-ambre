@@ -207,9 +207,16 @@ details summary{cursor:pointer;color:var(--soft)}
   </div>
  </div>
  <details class="card"><summary>Détail des points</summary><div id="r-detail"></div></details>
+ <form class="card" id="mail-form" novalidate>
+  <label for="mail-to"><h3>Recevoir le classement par e-mail</h3></label>
+  <p class="hint">L'image du classement sera envoyée par le jeu Dimidium à cette adresse.</p>
+  <div class="row"><input type="email" id="mail-to" inputmode="email" autocomplete="email" placeholder="prenom.nom@exemple.fr" style="flex:1 1 220px"><button class="main" id="mail-send" type="submit">Envoyer</button></div>
+  <p class="hint" id="mail-msg" role="status"></p>
+ </form>
  <div class="row"><button id="r-back">Corriger un carnet</button><button class="main" id="new-game">Nouvelle partie</button></div>
 </section>
 </main>
+<script src="config.js"></script>
 <script src="logic.js"></script>
 <script>
 {
@@ -491,6 +498,29 @@ function sky() {
   for (let i = 0; i < 3; i++) h += `<span class="shoot" style="left:${10 + Math.random() * 50}%;top:${5 + Math.random() * 30}%;animation-delay:${i * 1.7}s"></span>`;
   el.innerHTML = h;
 }
+const MAIL_URL = (window.DIMIDIUM_CONFIG && window.DIMIDIUM_CONFIG.MAIL_URL) || '';
+let lastRows = [];
+$('mail-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const to = $('mail-to').value.trim(), msg = $('mail-msg');
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) { msg.textContent = 'Adresse e-mail invalide.'; return; }
+  if (!MAIL_URL) { msg.textContent = "L'envoi d'e-mail n'est pas encore configuré : il manque l'adresse du script dans config.js."; return; }
+  $('mail-send').disabled = true; msg.textContent = "Préparation de l'image…";
+  try {
+    if (!window.html2canvas) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    const el = document.querySelector('#s-results .final');
+    const canvas = await window.html2canvas(el, { backgroundColor: '#1d2248', scale: Math.min(2, 1400 / el.offsetWidth), useCORS: true, logging: false });
+    const image = canvas.toDataURL('image/jpeg', 0.88);
+    const summary = lastRows.map(x => `${x.pos}${x.pos === 1 ? 'er' : 'e'} · ${COLORS[x.p.color]?.[0] || x.p.name} · ${x.r.total} éclats d'ambre`);
+    msg.textContent = 'Envoi en cours…';
+    const res = await fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ to, image, summary }) });
+    const out = await res.json().catch(() => ({ ok: res.ok }));
+    msg.textContent = out.ok ? `Classement envoyé à ${to}.` : "L'envoi a échoué : " + (out.error || 'erreur inconnue') + '.';
+  } catch (err) {
+    msg.textContent = window.top !== window ? "L'envoi d'e-mail ne marche pas dans cet aperçu : utilisez le site de l'appli." : "L'envoi a échoué. Vérifiez la connexion et réessayez.";
+  }
+  $('mail-send').disabled = false;
+});
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
@@ -500,6 +530,7 @@ function renderResults() {
   const win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
   $('winner').innerHTML = win.map(x => { const col = COLORS[x.p.color] || ['?', '#999']; return `<div class="wst">${stampHTML(x, 1, true)}${postmark(new Date().toLocaleDateString('fr-FR'), '#b8322e')}</div><div class="crown"><span class="dot" style="display:inline-block;vertical-align:-6px;width:24px;height:24px;background:${col[1]};margin-right:8px"></span>Victoire du voyageur ${esc(col[0])}</div>`; }).join('') + (win.length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '');
   $('ranking').innerHTML = rest.map(x => stampHTML(x, x.pos, false)).join('');
+  lastRows = rows;
   $('r-detail').innerHTML = rows.map(x => `<h3 style="margin-top:12px">${x.pos}. ${esc(COLORS[x.p.color]?.[0] || x.p.name)}</h3>${breakdown(x.r)}`).join('');
   sky();
 }
