@@ -490,7 +490,7 @@ $('shoot').onclick = () => {
 const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pm${col.slice(1)}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><g fill="none" stroke="${col}" stroke-width="5"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="52"/></g><text fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="21" letter-spacing="3"><textPath href="#pm${col.slice(1)}">DIMIDIUM · VOYAGE ACCOMPLI ·</textPath></text><text x="100" y="96" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="14">${txt}</text><text x="100" y="118" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-size="13">12e heure</text><g stroke="${col}" stroke-width="4"><path d="M-40 70h60M-40 100h60M-40 130h60"/></g></svg>`;
 function stampHTML(x, pos, big) {
   const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png" alt=""><span class="rk">${pos}${pos === 1 ? 'er' : 'e'}</span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png?v=2" alt=""><span class="rk">${pos}${pos === 1 ? 'er' : 'e'}</span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
 }
 function sky() {
   const el = $('sky'); let h = '';
@@ -534,7 +534,7 @@ $('mail-form').addEventListener('submit', async e => {
 function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + src)); i.src = src; }); }
 async function resultImage(rows) {
   try { await document.fonts.ready; } catch (e) {}
-  const stamp = await loadImg('timbre.png');
+  const stamp = await loadImg('timbre.png?v=2');
   const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
   const perRow = 3, sw = 270, sh = Math.round(sw * stamp.height / stamp.width);
   const ww = 380, wh = Math.round(ww * stamp.height / stamp.width);
