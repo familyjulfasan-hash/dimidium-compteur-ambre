@@ -506,21 +506,81 @@ $('mail-form').addEventListener('submit', async e => {
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to)) { msg.textContent = 'Adresse e-mail invalide.'; return; }
   if (!MAIL_URL) { msg.textContent = "L'envoi d'e-mail n'est pas encore configuré : il manque l'adresse du script dans config.js."; return; }
   $('mail-send').disabled = true; msg.textContent = "Préparation de l'image…";
+  let image;
+  try { image = await resultImage(lastRows); }
+  catch (err) { msg.textContent = "Impossible de préparer l'image du classement (" + (err && err.message || err) + ')'; $('mail-send').disabled = false; return; }
+  const summary = lastRows.map(x => `${x.pos}${x.pos === 1 ? 'er' : 'e'} · ${COLORS[x.p.color]?.[0] || x.p.name} · ${x.r.total} éclats d'ambre`);
+  const body = JSON.stringify({ to, image, summary });
+  msg.textContent = 'Envoi en cours…';
   try {
-    if (!window.html2canvas) await new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
-    const el = document.querySelector('#s-results .final');
-    const canvas = await window.html2canvas(el, { backgroundColor: '#1d2248', scale: Math.min(2, 1400 / el.offsetWidth), useCORS: true, logging: false });
-    const image = canvas.toDataURL('image/jpeg', 0.88);
-    const summary = lastRows.map(x => `${x.pos}${x.pos === 1 ? 'er' : 'e'} · ${COLORS[x.p.color]?.[0] || x.p.name} · ${x.r.total} éclats d'ambre`);
-    msg.textContent = 'Envoi en cours…';
-    const res = await fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ to, image, summary }) });
-    const out = await res.json().catch(() => ({ ok: res.ok }));
-    msg.textContent = out.ok ? `Classement envoyé à ${to}.` : "L'envoi a échoué : " + (out.error || 'erreur inconnue') + '.';
+    const res = await fetch(MAIL_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, redirect: 'follow' });
+    const txt = await res.text();
+    let out = null; try { out = JSON.parse(txt); } catch (e) {}
+    if (out && out.ok) msg.textContent = `Classement envoyé à ${to}.`;
+    else if (out) msg.textContent = "Le script Google a refusé l'envoi : " + (out.error || 'erreur inconnue') + '.';
+    else msg.textContent = "Le script Google n'a pas répondu comme prévu (code " + res.status + "). Vérifiez que son déploiement est réglé sur « Qui a accès : Tout le monde ».";
   } catch (err) {
-    msg.textContent = window.top !== window ? "L'envoi d'e-mail ne marche pas dans cet aperçu : utilisez le site de l'appli." : "L'envoi a échoué. Vérifiez la connexion et réessayez.";
+    // le navigateur n'a pas pu lire la réponse : on renvoie sans attendre de réponse
+    try {
+      await fetch(MAIL_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+      msg.textContent = `Demande d'envoi transmise à ${to}, sans confirmation du script. Si rien n'arrive, vérifiez le déploiement du script (« Qui a accès : Tout le monde »).`;
+    } catch (err2) {
+      msg.textContent = window.top !== window ? "L'envoi d'e-mail ne marche pas dans cet aperçu : utilisez le site de l'appli." : "Le script Google est injoignable (" + (err2 && err2.message || err2) + ').';
+    }
   }
   $('mail-send').disabled = false;
 });
+/* image du classement, dessinée directement sur un canvas */
+function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + src)); i.src = src; }); }
+async function resultImage(rows) {
+  try { await document.fonts.ready; } catch (e) {}
+  const stamp = await loadImg('timbre.png');
+  const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
+  const perRow = 3, sw = 270, sh = Math.round(sw * stamp.height / stamp.width);
+  const ww = 380, wh = Math.round(ww * stamp.height / stamp.width);
+  const H = 300 + win.length * (wh + 110) + Math.ceil(rest.length / perRow) * (sh + 90) + 120;
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const grd = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, H); grd.addColorStop(0, '#3c3f7a'); grd.addColorStop(.55, '#1d2248'); grd.addColorStop(1, '#120f26');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * H, r = 1 + Math.random() * 3; g.fillStyle = `rgba(255,233,168,${0.3 + Math.random() * 0.7})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.font = '40px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d8c8f0';
+  const ctr = (t, y) => { g.textAlign = 'center'; g.fillText(t, W / 2, y); };
+  g.font = 'italic 40px "Cormorant Garamond", Georgia, serif'; ctr("Le jour de Dimidium s'achève", 90);
+  g.font = '700 66px Cinzel, Georgia, serif'; g.fillStyle = '#f6d58e'; ctr('Classement des Voyageurs', 170);
+  const k = D.CARDS[S.card - 1]; g.font = '36px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#cfc3e8'; ctr(`Carte comptage ${k.n} · ${k.name} · ${new Date().toLocaleDateString('fr-FR')}`, 228);
+  const drawStamp = (x, y, w, h, rk, val) => {
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10; g.drawImage(stamp, x, y, w, h); g.restore();
+    g.fillStyle = '#1d2a5c'; g.font = `700 ${Math.round(w * 0.3)}px Cinzel, Georgia, serif`; g.textAlign = 'right'; g.fillText(String(val), x + w * 0.87, y + h * 0.78);
+    g.fillStyle = '#5a4426'; g.font = `700 ${Math.round(w * 0.12)}px Cinzel, Georgia, serif`; g.textAlign = 'left'; g.fillText(rk, x + w * 0.1, y + h * 0.78);
+  };
+  const postmark = (cx, cy, r) => {
+    g.save(); g.translate(cx, cy); g.rotate(-0.25); g.strokeStyle = g.fillStyle = 'rgba(184,50,46,.88)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.56, 0, 7); g.stroke();
+    const txt = 'DIMIDIUM · VOYAGE ACCOMPLI · '; g.font = `700 ${Math.round(r * 0.2)}px Cinzel, Georgia, serif`; g.textAlign = 'center';
+    for (let i = 0; i < txt.length; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / txt.length; g.save(); g.rotate(a + Math.PI / 2); g.fillText(txt[i], 0, -r * 0.72); g.restore(); }
+    g.font = `700 ${Math.round(r * 0.15)}px Cinzel, Georgia, serif`; g.fillText(new Date().toLocaleDateString('fr-FR'), 0, -2); g.font = `${Math.round(r * 0.13)}px Cinzel, Georgia, serif`; g.fillText('12e heure', 0, r * 0.22);
+    g.restore();
+  };
+  let y = 280;
+  for (const x of win) {
+    const col = COLORS[x.p.color] || ['?', '#999'];
+    drawStamp((W - ww) / 2, y, ww, wh, '1er', x.r.total);
+    postmark(W / 2 + ww * 0.42, y + 40, 115);
+    g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2 - 250, y + wh + 62, 18, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#f6d58e'; g.font = '700 44px Cinzel, Georgia, serif'; g.textAlign = 'left'; g.fillText('Victoire du voyageur ' + col[0], W / 2 - 215, y + wh + 77);
+    y += wh + 110;
+  }
+  rest.forEach((x, i) => {
+    const col = COLORS[x.p.color] || ['?', '#999'], n = Math.min(perRow, rest.length - Math.floor(i / perRow) * perRow);
+    const row = Math.floor(i / perRow), j = i % perRow, gap = 40, tot = n * sw + (n - 1) * gap;
+    const sx = (W - tot) / 2 + j * (sw + gap), sy = y + row * (sh + 90);
+    drawStamp(sx, sy, sw, sh, x.pos + 'e', x.r.total);
+    g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.beginPath(); g.arc(sx + sw / 2 - 60, sy + sh + 40, 13, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#f6ecd6'; g.font = '700 38px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'left'; g.fillText(col[0], sx + sw / 2 - 38, sy + sh + 52);
+  });
+  g.fillStyle = '#cfc3e8'; g.font = 'italic 32px "Cormorant Garamond", Georgia, serif'; ctr("Les Voyageurs de l'Ambre · Dimidium", H - 50);
+  return c.toDataURL('image/jpeg', 0.85);
+}
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
