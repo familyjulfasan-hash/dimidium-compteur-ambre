@@ -107,13 +107,15 @@ video{background:#000}
 @keyframes fl{from{translate:0 0}to{translate:0 -14px}}
 @keyframes sh{0%{opacity:0;transform:translate(0,0) rotate(-25deg)}4%{opacity:1}14%{opacity:0;transform:translate(260px,120px) rotate(-25deg)}100%{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
-.stamp{position:relative;display:inline-block;width:min(30vw,150px);margin:8px;vertical-align:top}
+.stamp{position:relative;display:inline-block;width:min(28vw,150px);margin:26px 14px 8px;vertical-align:top}
 .stamp img{width:100%;display:block;filter:drop-shadow(0 6px 10px #0008)}
 .stamp .v{position:absolute;right:13%;top:58%;font:700 clamp(26px,7vw,44px)/1 Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
-.stamp .rk{position:absolute;left:9%;top:61%;font:700 clamp(16px,4vw,22px)/1 Cinzel,serif;color:#5a4426}
+.stamp .rk{position:absolute;left:-12%;top:-9%;z-index:2;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 clamp(20px,6vw,34px)/1 Cinzel,serif;color:#2b2016;background:radial-gradient(circle at 35% 30%,#fff6d0,var(--m) 55%,var(--md));border:3px solid #fff8e4;box-shadow:0 4px 12px #0009}
+.stamp .rk sup{font-size:.5em;margin-left:1px}
+.wst .rk{font-size:clamp(30px,9vw,52px)}
 .stamp .who{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-weight:700;color:#f6ecd6}
 .stamp .who i{width:16px;height:16px;border-radius:50%;border:2px solid #f6ecd6}
-.wst{position:relative;display:inline-block;width:min(56vw,250px);margin:14px auto 4px}
+.wst{position:relative;display:inline-block;width:min(56vw,250px);margin:56px auto 4px}
 .wst .stamp{width:100%;margin:0}
 .wst .v{font-size:clamp(46px,13vw,72px)}
 .post{position:absolute;width:62%;right:-26%;top:-10%;transform:rotate(-14deg);opacity:.85;pointer-events:none}
@@ -489,9 +491,10 @@ $('shoot').onclick = () => {
 
 /* ---------- Classement ---------- */
 const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pm${col.slice(1)}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><g fill="none" stroke="${col}" stroke-width="5"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="52"/></g><text fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="21" letter-spacing="3"><textPath href="#pm${col.slice(1)}">DIMIDIUM · VOYAGE ACCOMPLI ·</textPath></text><text x="100" y="96" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="14">${txt}</text><text x="100" y="118" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-size="13">12e heure</text><g stroke="${col}" stroke-width="4"><path d="M-40 70h60M-40 100h60M-40 130h60"/></g></svg>`;
+const MEDAL = [['#f2c14e', '#b8860b'], ['#d9dde3', '#8d949e'], ['#e0a36a', '#9a5a2a'], ['#c9b48f', '#7d6a48']];
 function stampHTML(x, pos, big) {
   const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png?v=3" alt=""><span class="rk">${pos}${pos === 1 ? 'er' : 'e'}</span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png?v=3" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
 }
 function sky() {
   const el = $('sky'); let h = '';
@@ -537,9 +540,9 @@ async function resultImage(rows) {
   try { await document.fonts.ready; } catch (e) {}
   const stamp = await loadImg('timbre.png?v=3');
   const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
-  const perRow = 3, sw = 270, sh = Math.round(sw * stamp.height / stamp.width);
+  const perRow = 3, sw = 250, sh = Math.round(sw * stamp.height / stamp.width);
   const ww = 380, wh = Math.round(ww * stamp.height / stamp.width);
-  const H = 300 + win.length * (wh + 110) + Math.ceil(rest.length / perRow) * (sh + 90) + 120;
+  const H = 350 + win.length * (wh + 150) + Math.ceil(rest.length / perRow) * (sh + 140) + 120;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const grd = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, H); grd.addColorStop(0, '#3c3f7a'); grd.addColorStop(.55, '#1d2248'); grd.addColorStop(1, '#120f26');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
@@ -552,7 +555,15 @@ async function resultImage(rows) {
   const drawStamp = (x, y, w, h, rk, val) => {
     g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10; g.drawImage(stamp, x, y, w, h); g.restore();
     g.fillStyle = '#1d2a5c'; g.font = `700 ${Math.round(w * 0.3)}px Cinzel, Georgia, serif`; g.textAlign = 'right'; g.fillText(String(val), x + w * 0.87, y + h * 0.78);
-    g.fillStyle = '#5a4426'; g.font = `700 ${Math.round(w * 0.12)}px Cinzel, Georgia, serif`; g.textAlign = 'left'; g.fillText(rk, x + w * 0.1, y + h * 0.78);
+    const pos = parseInt(rk), md = MEDAL[Math.min(pos, 4) - 1], r = w * 0.23, cx = x + w * 0.02, cy = y + h * 0.02;
+    const mg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r); mg.addColorStop(0, '#fff6d0'); mg.addColorStop(.55, md[0]); mg.addColorStop(1, md[1]);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore();
+    g.strokeStyle = '#fff8e4'; g.lineWidth = Math.max(3, w * 0.012); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
+    const num = String(pos), suf = pos === 1 ? 'er' : 'e', f1 = Math.round(r * 0.95), f2 = Math.round(r * 0.48);
+    g.fillStyle = '#2b2016'; g.textAlign = 'left'; g.font = `700 ${f1}px Cinzel, Georgia, serif`; const w1 = g.measureText(num).width;
+    g.font = `700 ${f2}px Cinzel, Georgia, serif`; const w2 = g.measureText(suf).width; const sx0 = cx - (w1 + w2) / 2;
+    g.font = `700 ${f1}px Cinzel, Georgia, serif`; g.fillText(num, sx0, cy + f1 * 0.35);
+    g.font = `700 ${f2}px Cinzel, Georgia, serif`; g.fillText(suf, sx0 + w1 + 1, cy - f1 * 0.1);
   };
   const postmark = (cx, cy, r) => {
     g.save(); g.translate(cx, cy); g.rotate(-0.25); g.strokeStyle = g.fillStyle = 'rgba(184,50,46,.88)'; g.lineWidth = 5;
@@ -562,19 +573,19 @@ async function resultImage(rows) {
     g.font = `700 ${Math.round(r * 0.15)}px Cinzel, Georgia, serif`; g.fillText(new Date().toLocaleDateString('fr-FR'), 0, -2); g.font = `${Math.round(r * 0.13)}px Cinzel, Georgia, serif`; g.fillText('12e heure', 0, r * 0.22);
     g.restore();
   };
-  let y = 280;
+  let y = 340;
   for (const x of win) {
     const col = COLORS[x.p.color] || ['?', '#999'];
     drawStamp((W - ww) / 2, y, ww, wh, '1er', x.r.total);
     postmark(W / 2 + ww * 0.42, y + 40, 115);
     g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.beginPath(); g.arc(W / 2 - 250, y + wh + 62, 18, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#f6d58e'; g.font = '700 44px Cinzel, Georgia, serif'; g.textAlign = 'left'; g.fillText('Victoire du voyageur ' + col[0], W / 2 - 215, y + wh + 77);
-    y += wh + 110;
+    y += wh + 150;
   }
   rest.forEach((x, i) => {
     const col = COLORS[x.p.color] || ['?', '#999'], n = Math.min(perRow, rest.length - Math.floor(i / perRow) * perRow);
     const row = Math.floor(i / perRow), j = i % perRow, gap = 40, tot = n * sw + (n - 1) * gap;
-    const sx = (W - tot) / 2 + j * (sw + gap), sy = y + row * (sh + 90);
+    const sx = (W - tot) / 2 + j * (sw + gap), sy = y + row * (sh + 140);
     drawStamp(sx, sy, sw, sh, x.pos + 'e', x.r.total);
     g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.beginPath(); g.arc(sx + sw / 2 - 60, sy + sh + 40, 13, 0, 7); g.fill(); g.stroke();
     g.fillStyle = '#f6ecd6'; g.font = '700 38px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'left'; g.fillText(col[0], sx + sw / 2 - 38, sy + sh + 52);
