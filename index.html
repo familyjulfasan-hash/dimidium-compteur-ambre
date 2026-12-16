@@ -87,6 +87,38 @@ header{flex-wrap:wrap}
 .colors{display:flex;gap:10px;flex-wrap:wrap}.colors button{width:44px;height:44px;padding:0;border-radius:50%}.colors button.on{outline:3px solid var(--amber);outline-offset:2px}
 .pv{width:100%;border-radius:10px;display:block;margin-top:8px}
 video{background:#000}
+.warn{color:var(--red)!important;font-weight:700}
+.colors button:disabled{opacity:.25}
+.final{position:relative;overflow:hidden;border-radius:18px;margin:18px 0;background:radial-gradient(ellipse at 50% 0%,#3c3f7a 0%,#1d2248 55%,#120f26 100%);color:#f6ecd6}
+.final-in{position:relative;padding:26px 16px 30px;text-align:center}
+.final h2{color:#f6d58e;margin:4px 0 6px}
+.kicker{margin:0;font-style:italic;color:#d8c8f0}
+.hint.light{color:#cfc3e8}
+.sky{position:absolute;inset:0;pointer-events:none}
+.star{position:absolute;color:#ffe9a8;font-size:14px;line-height:1;text-shadow:0 0 6px #ffd56a}
+.shoot{position:absolute;width:90px;height:2px;background:linear-gradient(90deg,#fff0,#ffe9a8);border-radius:2px;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .star{animation:tw var(--d) ease-in-out infinite alternate,fl calc(var(--d)*3) ease-in-out infinite alternate}
+ .shoot{animation:sh 5s linear infinite}
+ .wst{animation:pop .9s cubic-bezier(.2,1.6,.4,1) both}
+ .stamp{animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}
+}
+@keyframes tw{from{opacity:.25;transform:scale(.7)}to{opacity:1;transform:scale(1.25)}}
+@keyframes fl{from{translate:0 0}to{translate:0 -14px}}
+@keyframes sh{0%{opacity:0;transform:translate(0,0) rotate(-25deg)}4%{opacity:1}14%{opacity:0;transform:translate(260px,120px) rotate(-25deg)}100%{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
+.stamp{position:relative;display:inline-block;width:min(30vw,150px);margin:8px;vertical-align:top}
+.stamp img{width:100%;display:block;filter:drop-shadow(0 6px 10px #0008)}
+.stamp .v{position:absolute;right:13%;top:58%;font:700 clamp(26px,7vw,44px)/1 Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
+.stamp .rk{position:absolute;left:9%;top:61%;font:700 clamp(16px,4vw,22px)/1 Cinzel,serif;color:#5a4426}
+.stamp .who{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-weight:700;color:#f6ecd6}
+.stamp .who i{width:16px;height:16px;border-radius:50%;border:2px solid #f6ecd6}
+.wst{position:relative;display:inline-block;width:min(56vw,250px);margin:14px auto 4px}
+.wst .stamp{width:100%;margin:0}
+.wst .v{font-size:clamp(46px,13vw,72px)}
+.post{position:absolute;width:62%;right:-26%;top:-10%;transform:rotate(-14deg);opacity:.85;pointer-events:none}
+.crown{font:700 20px Cinzel,serif;color:#f6d58e;margin-top:6px}
+.stamps{display:flex;flex-wrap:wrap;justify-content:center;margin-top:10px}
 details summary{cursor:pointer;color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.cell{transition:background .15s}}
 </style>
@@ -129,14 +161,15 @@ details summary{cursor:pointer;color:var(--soft)}
  <h2>Le crépuscule : décompte</h2>
  <p>Photographiez chaque carnet de voyage posé à plat, vu de dessus. Vous pouvez aussi saisir ses pions à la main.</p>
  <div id="pl-score" class="players"></div>
- <div class="row"><button class="main" id="new-carnet">Scanner un carnet</button></div>
- <div class="row"><button id="to-results">Voir le classement</button><button id="back-play">Retour à la partie</button></div>
+ <div class="row"><button id="new-carnet">Scanner un carnet</button></div>
+ <p class="hint" id="final-hint"></p>
+ <div class="row"><button class="main" id="to-results">Classement des Voyageurs</button><button id="back-play">Retour à la partie</button></div>
 </section>
 
 <!-- 3b. Un carnet -->
 <section id="s-carnet" class="hidden">
  <h2 id="c-title">Carnet</h2>
- <div class="card"><h3>Couleur du voyageur (facultatif)</h3><div class="colors" id="c-colors" style="margin-top:8px"></div></div>
+ <div class="card"><h3>Couleur du voyageur</h3><p class="hint" id="c-colhint">Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.</p><div class="colors" id="c-colors" style="margin-top:8px"></div></div>
  <div id="c-photo">
   <div id="live" class="hidden"><p class="hint">Tenez le téléphone droit, au-dessus du carnet posé à plat, le côté 01‑02 en haut. Faites coïncider les cases du carnet avec le gabarit doré, puis prenez la photo.</p><div class="stage"><video id="vid" playsinline muted autoplay class="hidden"></video><canvas id="ov" style="display:block;width:100%"></canvas></div><div class="row"><button class="main" id="shoot">Prendre la photo</button><button id="live-stop">Annuler</button></div></div>
   <div class="row"><button class="main" id="live-start">Photographier avec le gabarit</button><label class="btn" id="file-lbl" for="file">Prendre une photo</label><input id="file" type="file" accept="image/*" capture="environment" class="hidden"><button id="manual">Saisir à la main</button></div>
@@ -161,11 +194,19 @@ details summary{cursor:pointer;color:var(--soft)}
  <div class="row"><button id="c-back">Retour</button><button id="c-del">Supprimer ce carnet</button></div>
 </section>
 
-<!-- 4. Classement -->
+<!-- 4. Classement final -->
 <section id="s-results" class="hidden">
- <h2>Classement</h2>
- <p class="hint" id="r-card"></p>
- <div id="ranking"></div>
+ <div class="final">
+  <div class="sky" id="sky" aria-hidden="true"></div>
+  <div class="final-in">
+   <p class="kicker">Le jour de Dimidium s'achève</p>
+   <h2>Classement des Voyageurs</h2>
+   <p class="hint light" id="r-card"></p>
+   <div id="winner"></div>
+   <div id="ranking" class="stamps"></div>
+  </div>
+ </div>
+ <details class="card"><summary>Détail des points</summary><div id="r-detail"></div></details>
  <div class="row"><button id="r-back">Corriger un carnet</button><button class="main" id="new-game">Nouvelle partie</button></div>
 </section>
 </main>
@@ -245,8 +286,12 @@ $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-
 const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : `<div class="dot" style="background:${COLORS[p.color][1]}"></div>`;
 const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
 function renderScore() {
-  $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(p.name)}</h3><span class="hint">${result(p).invalid ? 'Carnet à corriger' : 'Touchez le score pour corriger'}</span></div><button data-pl="${i}"><span class="score">${result(p).total ?? '—'}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
-  $('to-results').disabled = !S.players.length;
+  $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(p.color != null ? COLORS[p.color][0] : p.name)}</h3><span class="hint">${result(p).invalid ? 'Carnet à corriger' : 'Touchez le score pour corriger'}</span></div><button data-pl="${i}"><span class="score">${result(p).total ?? '—'}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
+  const okP = S.players.filter(p => p.done && !result(p).invalid && p.color != null);
+  const ready = okP.length >= 2 && okP.length === S.players.length;
+  $('to-results').disabled = !ready;
+  $('new-carnet').classList.toggle('main', !ready);
+  $('final-hint').textContent = ready ? 'Tous les carnets sont comptés. Place au classement !' : 'Scannez le carnet de chaque voyageur (au moins 2) pour ouvrir le classement.';
 }
 $('pl-score').addEventListener('click', e => { const b = e.target.closest('[data-pl]'); if (b) openCarnet(+b.dataset.pl); });
 $('new-carnet').onclick = () => { S.players.push({ name: 'Carnet ' + (S.players.length + 1), color: null, grid: null, bonus: 0, done: false }); openCarnet(S.players.length - 1); if (canLive) startLive(); else $('file').click(); };
@@ -265,7 +310,7 @@ function openCarnet(i) {
   if (grid) renderCarnet();
   show('s-carnet');
 }
-function renderColors() { const p = S.players[cur]; $('c-colors').innerHTML = COLORS.map(([n, c], k) => `<button data-c="${k}" class="${p.color === k ? 'on' : ''}" style="background:${c}" aria-label="${n}"></button>`).join(''); }
+function renderColors() { const p = S.players[cur], taken = S.players.filter((q, i) => i !== cur).map(q => q.color); $('c-colors').innerHTML = COLORS.map(([n, c], k) => `<button data-c="${k}" class="${p.color === k ? 'on' : ''}" style="background:${c}" aria-label="${n}" ${taken.includes(k) ? 'disabled title="Déjà pris"' : ''}></button>`).join(''); okState(); }
 $('c-colors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const p = S.players[cur], k = +b.dataset.c; const auto = /^Carnet \d+$/.test(p.name) || COLORS.some(x => x[0] === p.name); p.color = p.color === k ? null : k; if (auto) p.name = p.color == null ? 'Carnet ' + (cur + 1) : COLORS[k][0]; $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name); save(); renderColors(); });
 const dropUnfinished = () => { if (cur >= 0 && S.players[cur] && !S.players[cur].done) S.players.splice(cur, 1); save(); };
 $('c-back').onclick = () => { stopLive(); dropUnfinished(); renderScore(); show('s-score'); };
@@ -296,10 +341,12 @@ function breakdown(res) {
   if (res.invalid) return `<div class="err">${res.errors.map(e => `<p>${esc(e)}</p>`).join('')}<p class="hint">Points non comptés : corrigez les emplacements marqués d'une croix sur le carnet.</p></div>`;
   return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total}</span></td></tr></tbody></table>`;
 }
+let lastRes = null;
+function okState() { const p = S.players[cur]; const noCol = !p || p.color == null; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol; $('c-colhint').classList.toggle('warn', noCol); }
 function renderCarnetScore() {
   const res = D.scorePlayer(grid, S.board, S.card, Math.max(0, parseInt($('bonus').value) || 0));
   $('c-score').innerHTML = `<h3>Carte ${S.card} · ${esc(D.CARDS[S.card - 1].name)}</h3>` + breakdown(res);
-  $('c-ok').disabled = !!res.invalid;
+  lastRes = res; okState();
 }
 
 /* photo et coins */
@@ -433,16 +480,28 @@ $('shoot').onclick = () => {
 };
 
 /* ---------- Classement ---------- */
+const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pm${col.slice(1)}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><g fill="none" stroke="${col}" stroke-width="5"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="52"/></g><text fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="21" letter-spacing="3"><textPath href="#pm${col.slice(1)}">DIMIDIUM · VOYAGE ACCOMPLI ·</textPath></text><text x="100" y="96" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="14">${txt}</text><text x="100" y="118" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-size="13">12e heure</text><g stroke="${col}" stroke-width="4"><path d="M-40 70h60M-40 100h60M-40 130h60"/></g></svg>`;
+function stampHTML(x, pos, big) {
+  const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png" alt=""><span class="rk">${pos}${pos === 1 ? 'er' : 'e'}</span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+}
+function sky() {
+  const el = $('sky'); let h = '';
+  for (let i = 0; i < 42; i++) { const sz = 8 + Math.random() * 16; h += `<span class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;font-size:${sz}px;--d:${(1 + Math.random() * 2.5).toFixed(2)}s;animation-delay:-${(Math.random() * 3).toFixed(2)}s">${Math.random() < .55 ? '✦' : '★'}</span>`; }
+  for (let i = 0; i < 3; i++) h += `<span class="shoot" style="left:${10 + Math.random() * 50}%;top:${5 + Math.random() * 30}%;animation-delay:${i * 1.7}s"></span>`;
+  el.innerHTML = h;
+}
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
   const rows = S.players.map(p => ({ p, r: result(p) })).sort((a, b) => (b.r.total ?? -1) - (a.r.total ?? -1) || b.r.nR - a.r.nR || b.r.nB - a.r.nB);
   let pos = 0;
-  $('ranking').innerHTML = rows.map((x, i) => {
-    const prev = rows[i - 1];
-    if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1;
-    return `<div class="rank ${pos === 1 ? 'first' : ''}"><span class="pos">${pos}</span>${dotHTML(x.p)}<div><h3>${esc(x.p.name)}</h3><details><summary>Détail</summary>${breakdown(x.r)}</details></div><span class="score">${x.r.total ?? '—'}</span></div>`;
-  }).join('');
+  rows.forEach((x, i) => { const prev = rows[i - 1]; if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1; x.pos = pos; });
+  const win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
+  $('winner').innerHTML = win.map(x => { const col = COLORS[x.p.color] || ['?', '#999']; return `<div class="wst">${stampHTML(x, 1, true)}${postmark(new Date().toLocaleDateString('fr-FR'), '#b8322e')}</div><div class="crown"><span class="dot" style="display:inline-block;vertical-align:-6px;width:24px;height:24px;background:${col[1]};margin-right:8px"></span>Victoire du voyageur ${esc(col[0])}</div>`; }).join('') + (win.length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '');
+  $('ranking').innerHTML = rest.map(x => stampHTML(x, x.pos, false)).join('');
+  $('r-detail').innerHTML = rows.map(x => `<h3 style="margin-top:12px">${x.pos}. ${esc(COLORS[x.p.color]?.[0] || x.p.name)}</h3>${breakdown(x.r)}`).join('');
+  sky();
 }
 $('r-back').onclick = () => { S.step = 'score'; save(); renderScore(); show('s-score'); };
 $('new-game').onclick = () => {
