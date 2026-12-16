@@ -107,17 +107,17 @@ video{background:#000}
 @keyframes fl{from{translate:0 0}to{translate:0 -14px}}
 @keyframes sh{0%{opacity:0;transform:translate(0,0) rotate(-25deg)}4%{opacity:1}14%{opacity:0;transform:translate(260px,120px) rotate(-25deg)}100%{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
-.stamp{position:relative;display:inline-block;width:min(28vw,150px);margin:26px 14px 8px;vertical-align:top}
+.stamp{position:relative;display:inline-block;width:min(40vw,190px);margin:26px 14px 8px;vertical-align:top}
 .stamp img{width:100%;display:block;filter:drop-shadow(0 6px 10px #0008)}
-.stamp .v{position:absolute;right:13%;top:58%;font:400 clamp(28px,7.5vw,46px)/1 'Special Elite',Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
+.stamp .v{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;font:400 clamp(44px,12vw,72px)/1 'Special Elite',Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
 .stamp .rk{position:absolute;left:-12%;top:-9%;z-index:2;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 clamp(20px,6vw,34px)/1 Cinzel,serif;color:#2b2016;background:radial-gradient(circle at 35% 30%,#fff6d0,var(--m) 55%,var(--md));border:3px solid #fff8e4;box-shadow:0 4px 12px #0009}
 .stamp .rk sup{font-size:.5em;margin-left:1px}
 .wst .rk{font-size:clamp(30px,9vw,52px)}
 .stamp .who{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px;font-weight:700;color:#f6ecd6}
 .stamp .who i{width:16px;height:16px;border-radius:50%;border:2px solid #f6ecd6}
-.wst{position:relative;display:inline-block;width:min(56vw,250px);margin:56px auto 4px}
+.wst{position:relative;display:inline-block;width:min(70vw,320px);margin:56px auto 4px}
 .wst .stamp{width:100%;margin:0}
-.wst .v{font-size:clamp(46px,13vw,72px)}
+.wst .v{font-size:clamp(72px,20vw,120px)}
 .post{position:absolute;width:62%;right:-26%;top:-10%;transform:rotate(-14deg);opacity:.85;pointer-events:none}
 .crown{font:700 20px Cinzel,serif;color:#f6d58e;margin-top:6px}
 .stamps{display:flex;flex-wrap:wrap;justify-content:center;margin-top:10px}
@@ -494,7 +494,7 @@ const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hid
 const MEDAL = [['#f2c14e', '#b8860b'], ['#d9dde3', '#8d949e'], ['#e0a36a', '#9a5a2a'], ['#c9b48f', '#7d6a48']];
 function stampHTML(x, pos, big) {
   const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="timbre.png?v=3" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
 }
 function sky() {
   const el = $('sky'); let h = '';
@@ -538,10 +538,10 @@ $('mail-form').addEventListener('submit', async e => {
 function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + src)); i.src = src; }); }
 async function resultImage(rows) {
   try { await document.fonts.load("64px 'Special Elite'"); await document.fonts.ready; } catch (e) {}
-  const stamp = await loadImg('timbre.png?v=3');
+  const stamp = await loadImg('stamp.png?v=1');
   const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
-  const perRow = 3, sw = 250, sh = Math.round(sw * stamp.height / stamp.width);
-  const ww = 380, wh = Math.round(ww * stamp.height / stamp.width);
+  const perRow = 3, sw = 260, sh = Math.round(sw * stamp.height / stamp.width);
+  const ww = 460, wh = Math.round(ww * stamp.height / stamp.width);
   const H = 350 + win.length * (wh + 150) + Math.ceil(rest.length / perRow) * (sh + 140) + 120;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const grd = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, H); grd.addColorStop(0, '#3c3f7a'); grd.addColorStop(.55, '#1d2248'); grd.addColorStop(1, '#120f26');
@@ -554,7 +554,7 @@ async function resultImage(rows) {
   const k = D.CARDS[S.card - 1]; g.font = '36px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#cfc3e8'; ctr(`Carte comptage ${k.n} · ${k.name} · ${new Date().toLocaleDateString('fr-FR')}`, 228);
   const drawStamp = (x, y, w, h, rk, val) => {
     g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10; g.drawImage(stamp, x, y, w, h); g.restore();
-    g.fillStyle = '#1d2a5c'; g.font = `400 ${Math.round(w * 0.32)}px 'Special Elite', Cinzel, Georgia, serif`; g.textAlign = 'right'; g.fillText(String(val), x + w * 0.87, y + h * 0.78);
+    g.fillStyle = '#1d2a5c'; g.font = `400 ${Math.round(w * 0.44)}px 'Special Elite', Cinzel, Georgia, serif`; g.textAlign = 'center'; g.fillText(String(val), x + w / 2, y + h * 0.5 + w * 0.15);
     const pos = parseInt(rk), md = MEDAL[Math.min(pos, 4) - 1], r = w * 0.23, cx = x + w * 0.02, cy = y + h * 0.02;
     const mg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r); mg.addColorStop(0, '#fff6d0'); mg.addColorStop(.55, md[0]); mg.addColorStop(1, md[1]);
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore();
