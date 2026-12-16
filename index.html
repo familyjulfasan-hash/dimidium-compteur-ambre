@@ -117,8 +117,9 @@ video{background:#000}
 .stamp .who i{width:16px;height:16px;border-radius:50%;border:2px solid #f6ecd6}
 .wst{position:relative;display:inline-block;width:min(70vw,320px);margin:56px auto 4px}
 .wst .stamp{width:100%;margin:0}
+.stamp .si{position:relative;container-type:inline-size}
 .stamp .v small{font-size:.32em;margin-left:.12em}
-.stamp .ps{position:absolute;left:12%;right:12%;bottom:18%;text-align:center;font:400 7.8cqw/1.1 'Special Elite',Cinzel,serif;color:#1d2a5c;white-space:nowrap;overflow:hidden}
+.stamp .ps{position:absolute;left:0;right:0;top:79%;transform:translateY(-50%);text-align:center;font:400 8cqw/1 'Special Elite',Cinzel,serif;color:#1d2a5c;white-space:nowrap}
 
 .post{position:absolute;width:62%;right:-26%;top:-10%;transform:rotate(-14deg);opacity:.95;pointer-events:none;filter:drop-shadow(0 0 2px #000c) drop-shadow(0 1px 4px #0008)}
 .crown{font:700 20px Cinzel,serif;color:#f6d58e;margin-top:6px}
@@ -174,7 +175,7 @@ details summary{cursor:pointer;color:var(--soft)}
 <section id="s-carnet" class="hidden">
  <h2 id="c-title">Carnet</h2>
  <div class="card"><h3>Couleur du voyageur</h3><p class="hint" id="c-colhint">Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.</p><div class="colors" id="c-colors" style="margin-top:8px"></div>
-  <div id="c-pseudo-box" class="hidden" style="margin-top:12px"><label for="c-pseudo"><h3>Pseudo du voyageur</h3></label><input type="text" id="c-pseudo" maxlength="15" autocomplete="off" placeholder="15 caractères maximum"></div></div>
+  <div id="c-pseudo-box" class="hidden" style="margin-top:12px"><label for="c-pseudo"><h3>Pseudo du voyageur</h3></label><input type="text" id="c-pseudo" maxlength="15" autocomplete="off" minlength="3" placeholder="3 à 15 caractères"></div></div>
  <div id="c-photo">
   <div id="live" class="hidden"><p class="hint">Tenez le téléphone droit, au-dessus du carnet posé à plat, le côté 01‑02 en haut. Faites coïncider les cases du carnet avec le gabarit doré, puis prenez la photo.</p><div class="stage"><video id="vid" playsinline muted autoplay class="hidden"></video><canvas id="ov" style="display:block;width:100%"></canvas></div><div class="row"><button class="main" id="shoot">Prendre la photo</button><button id="live-stop">Annuler</button></div></div>
   <div class="row"><button class="main" id="live-start">Photographier avec le gabarit</button><label class="btn" id="file-lbl" for="file">Prendre une photo</label><input id="file" type="file" accept="image/*" capture="environment" class="hidden"><button id="manual">Saisir à la main</button></div>
@@ -354,7 +355,7 @@ function breakdown(res) {
   return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
 }
 let lastRes = null;
-function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || !(p.pseudo || '').trim(); $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur pour valider le carnet.' : 'Couleur et pseudo enregistrés.'; }
+function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || (p.pseudo || '').trim().length < 3; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur (3 à 15 caractères) pour valider le carnet.' : 'Couleur et pseudo enregistrés.'; }
 $('c-pseudo').addEventListener('input', () => { const p = S.players[cur]; p.pseudo = $('c-pseudo').value.slice(0, 15); save(); okState(); });
 const who = p => (p.pseudo || '').trim() || (p.color != null ? COLORS[p.color][0] : p.name);
 function renderCarnetScore() {
@@ -497,9 +498,11 @@ $('shoot').onclick = () => {
 /* ---------- Classement ---------- */
 const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pm${col.slice(1)}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><g fill="none" stroke="${col}" stroke-width="5"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="52"/></g><text fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="21" letter-spacing="3"><textPath href="#pm${col.slice(1)}">DIMIDIUM · VOYAGE ACCOMPLI ·</textPath></text><text x="100" y="96" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="14">${txt}</text><text x="100" y="118" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-size="13">12e heure</text><g stroke="${col}" stroke-width="4"><path d="M-40 70h60M-40 100h60M-40 130h60"/></g></svg>`;
 const MEDAL = [['#f2c14e', '#b8860b'], ['#d9dde3', '#8d949e'], ['#e0a36a', '#9a5a2a'], ['#c9b48f', '#7d6a48']];
+const fitCv = document.createElement('canvas').getContext('2d');
+function fitRatio(t) { fitCv.font = "100px 'Special Elite', Cinzel, Georgia, serif"; return Math.max(fitCv.measureText(t).width / 100, 75 / 18); }
 function stampHTML(x, pos, big) {
   const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}<small>pts</small></span><span class="ps">${esc(who(x.p))}</span>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><div class="si"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}<small>pts</small></span><span class="ps" style="font-size:calc(75cqw / ${fitRatio(who(x.p)).toFixed(4)})">${esc(who(x.p))}</span></div>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
 }
 function sky() {
   const el = $('sky'); let h = '';
@@ -564,7 +567,7 @@ async function resultImage(rows) {
     const vx = x + w / 2 - (vw + pw + w * 0.02) / 2; g.textAlign = 'left';
     g.font = `400 ${fv}px 'Special Elite', Cinzel, Georgia, serif`; g.fillText(String(val), vx, y + h * 0.5 + w * 0.1);
     g.font = `400 ${fp}px 'Special Elite', Cinzel, Georgia, serif`; g.fillText('pts', vx + vw + w * 0.02, y + h * 0.5 + w * 0.1);
-    if (name) { let fs = Math.round(w * 0.12); g.font = `400 ${fs}px 'Special Elite', Cinzel, Georgia, serif`; while (g.measureText(name).width > w * 0.74 && fs > 10) { fs--; g.font = `400 ${fs}px 'Special Elite', Cinzel, Georgia, serif`; } g.textAlign = 'center'; g.fillText(name, x + w / 2, y + h * 0.83); }
+    if (name) { const fs = Math.min(w * 0.18, w * 0.75 / fitRatio(name)); g.font = `400 ${fs}px 'Special Elite', Cinzel, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x + w / 2, y + h * 0.79); g.textBaseline = 'alphabetic'; }
     const pos = parseInt(rk), md = MEDAL[Math.min(pos, 4) - 1], r = w * 0.23, cx = x + w * 0.02, cy = y + h * 0.02;
     const mg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r); mg.addColorStop(0, '#fff6d0'); mg.addColorStop(.55, md[0]); mg.addColorStop(1, md[1]);
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore();
@@ -603,6 +606,7 @@ async function resultImage(rows) {
   g.fillStyle = '#cfc3e8'; g.font = 'italic 32px "Cormorant Garamond", Georgia, serif'; ctr("Les Voyageurs de l'Ambre · Dimidium", H - 50);
   return c.toDataURL('image/jpeg', 0.85);
 }
+try { document.fonts.load("100px 'Special Elite'").then(() => { if (!$('s-results').classList.contains('hidden')) renderResults(); }); } catch (e) {}
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
