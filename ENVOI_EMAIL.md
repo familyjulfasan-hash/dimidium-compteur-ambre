@@ -15,3 +15,7 @@ L'appli envoie l'image du classement depuis le compte Gmail du jeu grâce à un 
 Une à deux minutes plus tard, le champ e-mail en bas de la page du classement envoie l'image du résultat.
 
 Limites : un compte Gmail gratuit peut envoyer environ 100 e-mails par jour avec ce script. L'adresse du script est publique dans `config.js` : si un jour elle était utilisée par d'autres, il suffit de refaire un déploiement (étape 3) et de mettre la nouvelle URL dans `config.js`.
+
+## Modifier le script plus tard
+
+Après un changement dans `apps_script_email.gs`, recoller le code dans le projet Apps Script et enregistrer. Ensuite : **Déployer > Gérer les déploiements**, cliquer sur le crayon, choisir **Version : Nouvelle version**, puis **Déployer**. L'URL reste la même, donc `config.js` n'a pas à changer.

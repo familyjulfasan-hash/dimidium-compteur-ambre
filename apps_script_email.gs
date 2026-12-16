@@ -20,7 +20,7 @@ function doPost(e) {
       '<p style="color:#7a6a58">Le jour de Dimidium s\'achève. À la prochaine partie !</p></div>';
     MailApp.sendEmail({
       to: to,
-      subject: "Dimidium · résultats de votre partie",
+      subject: "Les Voyageurs de l'ambre - Dimidium - Classement",
       name: 'Dimidium',
       htmlBody: html,
       inlineImages: { classement: image },
