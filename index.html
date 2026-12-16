@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#26345c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Special+Elite&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#fbf6ec,#1b1a22);--paper:light-dark(#fffaf1,#25232d);--ink:light-dark(#2b2420,#f1e8da);--soft:light-dark(#7a6a58,#b9ab98);
@@ -70,7 +70,7 @@ input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,s
 .pl{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center}
 .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink)}
 .chip{display:inline-flex;gap:8px;align-items:center}
-.score{font:700 30px Cinzel,serif;color:var(--amberd)}
+.score{font:400 32px 'Special Elite',Cinzel,serif;color:var(--amberd)}
 /* scan */
 .stage{position:relative;touch-action:none;margin:10px 0;border-radius:10px;overflow:hidden;background:#000}
 .stage canvas{display:block;width:100%}
@@ -109,7 +109,7 @@ video{background:#000}
 @keyframes pop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
 .stamp{position:relative;display:inline-block;width:min(28vw,150px);margin:26px 14px 8px;vertical-align:top}
 .stamp img{width:100%;display:block;filter:drop-shadow(0 6px 10px #0008)}
-.stamp .v{position:absolute;right:13%;top:58%;font:700 clamp(26px,7vw,44px)/1 Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
+.stamp .v{position:absolute;right:13%;top:58%;font:400 clamp(28px,7.5vw,46px)/1 'Special Elite',Cinzel,serif;color:#1d2a5c;transform:rotate(-4deg)}
 .stamp .rk{position:absolute;left:-12%;top:-9%;z-index:2;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 clamp(20px,6vw,34px)/1 Cinzel,serif;color:#2b2016;background:radial-gradient(circle at 35% 30%,#fff6d0,var(--m) 55%,var(--md));border:3px solid #fff8e4;box-shadow:0 4px 12px #0009}
 .stamp .rk sup{font-size:.5em;margin-left:1px}
 .wst .rk{font-size:clamp(30px,9vw,52px)}
@@ -537,7 +537,7 @@ $('mail-form').addEventListener('submit', async e => {
 /* image du classement, dessinée directement sur un canvas */
 function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + src)); i.src = src; }); }
 async function resultImage(rows) {
-  try { await document.fonts.ready; } catch (e) {}
+  try { await document.fonts.load("64px 'Special Elite'"); await document.fonts.ready; } catch (e) {}
   const stamp = await loadImg('timbre.png?v=3');
   const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
   const perRow = 3, sw = 250, sh = Math.round(sw * stamp.height / stamp.width);
@@ -554,7 +554,7 @@ async function resultImage(rows) {
   const k = D.CARDS[S.card - 1]; g.font = '36px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#cfc3e8'; ctr(`Carte comptage ${k.n} · ${k.name} · ${new Date().toLocaleDateString('fr-FR')}`, 228);
   const drawStamp = (x, y, w, h, rk, val) => {
     g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10; g.drawImage(stamp, x, y, w, h); g.restore();
-    g.fillStyle = '#1d2a5c'; g.font = `700 ${Math.round(w * 0.3)}px Cinzel, Georgia, serif`; g.textAlign = 'right'; g.fillText(String(val), x + w * 0.87, y + h * 0.78);
+    g.fillStyle = '#1d2a5c'; g.font = `400 ${Math.round(w * 0.32)}px 'Special Elite', Cinzel, Georgia, serif`; g.textAlign = 'right'; g.fillText(String(val), x + w * 0.87, y + h * 0.78);
     const pos = parseInt(rk), md = MEDAL[Math.min(pos, 4) - 1], r = w * 0.23, cx = x + w * 0.02, cy = y + h * 0.02;
     const mg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r); mg.addColorStop(0, '#fff6d0'); mg.addColorStop(.55, md[0]); mg.addColorStop(1, md[1]);
     g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore();
