@@ -212,7 +212,15 @@
   /* ---------- Détection ----------
      Géométrie du carnet imprimé (image 2362×1772 px) : cadre noir extérieur de 70 à 2292
      × 70 à 1702 ; case (R,C) à x = 632 + 286·C, y = 423 + 190·R, de 262 × 166 px. */
-  const GEO = { W: 2362, H: 1772, frame: [70, 70, 2292, 1702], gx: 632, gy: 423, sw: 262, sh: 166, px: 286, py: 190 };
+  // Deux mises en page du carnet imprimé : 2 = actuelle (grandes cases), 1 = première version.
+  const LAYOUTS = {
+    2: { layout: 2, gx: 431, gy: 241, sw: 311, sh: 227, px: 335, py: 251, title: [130, 230, 500, 1270],
+         refH: [[450, 2060], [200, 1515]], refV: [[260, 1450], [385, 2130]], lab01: [296, 980], lab02: [296, 600] },
+    1: { layout: 1, gx: 632, gy: 423, sw: 262, sh: 166, px: 286, py: 190, title: [130, 370, 350, 1420],
+         refH: [[500, 2150], [200, 1600]], refV: [[380, 1400], [480, 2160]], lab01: [452, 981], lab02: [452, 696] }
+  };
+  const GEO = Object.assign({ W: 2362, H: 1772, frame: [70, 70, 2292, 1702] }, LAYOUTS[2]);
+  const useLayout = n => Object.assign(GEO, LAYOUTS[n] || LAYOUTS[2]);
 
   function solve(A, b) {
     const n = b.length;
@@ -254,8 +262,8 @@
     };
     // balance des blancs : papier pris dans la marge entre la grille et le parcours
     const ref = [];
-    for (let u = 500; u <= 2150; u += 40) for (const v of [200, 1600]) { const p = px(u, v); if (p) ref.push(p); }
-    for (let v = 380; v <= 1400; v += 40) for (const u of [480, 2160]) { const p = px(u, v); if (p) ref.push(p); }
+    for (let u = GEO.refH[0][0]; u <= GEO.refH[0][1]; u += 40) for (const v of GEO.refH[1]) { const p = px(u, v); if (p) ref.push(p); }
+    for (let v = GEO.refV[0][0]; v <= GEO.refV[0][1]; v += 40) for (const u of GEO.refV[1]) { const p = px(u, v); if (p) ref.push(p); }
     const med = k => { const a = ref.map(p => p[k]).sort((a, b) => a - b); return a.length ? a[Math.floor(a.length * 0.6)] : 235; };
     const wb = [0, 1, 2].map(k => 240 / Math.max(60, med(k)));
     const out = [...Array(5)].map(() => Array(5).fill(null));
@@ -303,7 +311,20 @@
       for (let y = 0; y < h; y++) { o[y * w + x] = s / (2 * r + 1); s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
     return o;
   }
+  // essaie la mise en page actuelle, puis l'ancienne si le carnet n'est pas reconnu
   function autoCorners(img, start) {
+    let best = null;
+    for (const n of [2, 1]) {
+      useLayout(n);
+      const r = autoCornersOne(img, start); r.layout = n;
+      if (!best || r.quality > best.quality) best = r;
+      if (r.quality >= 0.6) break;
+    }
+    if (start && best.quality < 0.75) { const full = autoCorners(img); if (full.quality > best.quality) best = full; }
+    useLayout(best.layout);
+    return best;
+  }
+  function autoCornersOne(img, start) {
     const f = Math.max(1, Math.round(Math.max(img.width, img.height) / 520));
     const w = Math.floor(img.width / f), h = Math.floor(img.height / f), D = img.data;
     const L = new Float32Array(w * h);
@@ -357,7 +378,7 @@
     }
     }
     // 2) affinage coin par coin
-    const stages = start ? [[wide, [4, 2], slots], [coarse, [2, 1], slots], [fine, [1, 0.5], slots]] : [[wide, [8, 5], dense], [coarse, [4, 2], dense], [wide, [6, 3], slots], [coarse, [3, 1.5], slots], [fine, [1, 0.5], slots]];
+    const stages = start ? [[wide, [8, 5, 3], dense], [wide, [4, 2], slots], [coarse, [2, 1], slots], [fine, [1, 0.5], slots]] : [[wide, [8, 5], dense], [coarse, [4, 2], dense], [wide, [6, 3], slots], [coarse, [3, 1.5], slots], [fine, [1, 0.5], slots]];
     let cs = null, bestFine = -Infinity;
     for (let c of starts) {
       for (const [map, steps, pts] of stages) {
@@ -380,7 +401,7 @@
     {
       const Hq = homography([[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]], cs);
       let t1 = 0, t2 = 0;
-      for (let u = 130; u <= 370; u += 20) for (let v = 350; v <= 1420; v += 20) {
+      for (let u = GEO.title[0]; u <= GEO.title[1]; u += 20) for (let v = GEO.title[2]; v <= GEO.title[3]; v += 20) {
         const a = Hq(u, v), b = Hq(GEO.W - u, GEO.H - v);
         const g = ([x, y]) => (x >= 0 && y >= 0 && x < w && y < h) ? fine[(y | 0) * w + (x | 0)] : 0;
         t1 += g(a); t2 += g(b);
@@ -403,5 +424,5 @@
     return { corners: cs.map(([x, y]) => [x * f + f / 2, y * f + f / 2]), quality: okSlots / 21 };
   }
 
-  root.Dimidium = { autoCorners, COMMUNES, CONFINS, DEPART, CITY, CELLS, CARDS, valid, outer, newBoard, carnetCities, carnetToBoard, scorePlayer, detect, mapper, slotQuad, GEO, shuffle, longestChain };
+  root.Dimidium = { autoCorners, useLayout, LAYOUTS, COMMUNES, CONFINS, DEPART, CITY, CELLS, CARDS, valid, outer, newBoard, carnetCities, carnetToBoard, scorePlayer, detect, mapper, slotQuad, GEO, shuffle, longestChain };
 })(typeof window !== 'undefined' ? window : globalThis);

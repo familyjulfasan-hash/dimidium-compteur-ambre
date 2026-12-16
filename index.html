@@ -363,7 +363,7 @@ $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; stopLive();
   const url = URL.createObjectURL(f);
   const img = new Image(); img.src = url; await img.decode();
-  photo = img; rot = 0; prepPhoto();
+  photo = img; rot = 0; D.useLayout(2); prepPhoto();
   $('corners').classList.add('hidden'); $('busy').classList.remove('hidden');
   setTimeout(() => {
     let auto = null;
@@ -441,16 +441,17 @@ function drawTemplate(g, cs, lw) {
   g.shadowBlur = 0;
   const fs = Math.round(lw * 9);
   g.font = `700 ${fs}px Cinzel, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const [lab, v, col] of [['01', G.gy + G.py * 3, '#d6ce46'], ['02', G.gy + G.py * 1.4, '#ce4680']]) {
-    const [x, y] = H(G.gx - 180, v);
+  for (const [lab, pt, col] of [['01', G.lab01, '#d6ce46'], ['02', G.lab02, '#ce4680']]) {
+    const [x, y] = H(pt[0], pt[1]);
     g.fillStyle = col; g.beginPath(); g.arc(x, y, fs * 0.95, 0, 7); g.fill();
     g.fillStyle = '#2b2420'; g.fillText(lab, x, y + 1);
   }
-  const [hx, hy] = H(G.gx - 180, G.gy + G.py * 2.2);
+  const [hx, hy] = H(G.lab01[0], (G.lab01[1] + G.lab02[1]) / 2);
   g.fillStyle = '#fff'; g.shadowColor = '#000'; g.shadowBlur = lw * 3; g.font = `600 ${Math.round(fs * 0.8)}px "Cormorant Garamond", Georgia, serif`;
   g.fillText('haut du carnet', hx, hy - fs * 1.9); g.shadowBlur = 0;
 }
 async function startLive() {
+  D.useLayout(2);
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false }); }
   catch (e) { canLive = false; $('live-start').classList.add('hidden'); $('file-lbl').classList.add('main'); return; }
   vid.srcObject = stream; await vid.play().catch(() => {});
@@ -481,7 +482,7 @@ $('shoot').onclick = () => {
   corners = templateCorners(big.width, big.height);
   $('busy').classList.remove('hidden');
   setTimeout(() => {
-    try { const r = D.autoCorners(big.getContext('2d').getImageData(0, 0, big.width, big.height), corners); if (r.quality >= 0.3) corners = r.corners; } catch (e) {}
+    try { const r = D.autoCorners(big.getContext('2d').getImageData(0, 0, big.width, big.height), corners); if (r.quality >= 0.4) corners = r.corners; } catch (e) {}
     $('busy').classList.add('hidden'); runDetect();
   }, 40);
 };
