@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vers de Pégase · Les Voyageurs de l'Ambre</title>
+<meta name="theme-color" content="#f3ecdf">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#f3ecdf url(../../fond.jpg) center top/cover fixed;color:#2b2420;font-family:'Special Elite',Georgia,serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;box-sizing:border-box}
+h1{margin:0;font-weight:400;font-size:26px;letter-spacing:.06em}
+video{width:min(92vw,calc((100vh - 150px) * 9 / 16));aspect-ratio:9/16;border-radius:14px;box-shadow:0 10px 30px rgba(70,50,30,.25);background:#f3ecdf}
+button{font:inherit;font-size:17px;color:#2b2420;background:#fffaf0;border:1.5px solid #2b2420;border-radius:22px;padding:8px 20px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <h1>VERS DE PÉGASE</h1>
+  <video id="v" src="vers.mp4" poster="affiche.jpg" autoplay muted playsinline controls preload="auto"></video>
+  <button onclick="var v=document.getElementById('v');v.currentTime=0;v.play()">Revoir</button>
+</main>
+</body>
+</html>
