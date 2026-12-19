@@ -126,6 +126,30 @@ video{background:#000}
 .stamps{display:flex;flex-wrap:wrap;justify-content:center;margin-top:10px}
 details summary{cursor:pointer;color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.cell{transition:background .15s}}
+
+/* personnages */
+.ava{display:inline-block;flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--c,#999);box-shadow:0 0 0 1.5px var(--ink);background:var(--paper) no-repeat 50% 4%/165% auto}
+.colors{gap:8px}.colors button.perso{width:auto;height:auto;min-height:0;border-radius:14px;padding:4px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;border:2px solid var(--line);background:var(--paper);font-size:15px;line-height:1}
+.colors button.perso img{height:74px;width:auto;display:block}
+.colors button.perso i{display:block;width:44px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px var(--ink);margin-top:-6px}
+.colors button.perso.on{border-color:var(--amber);outline:3px solid var(--amber);outline-offset:1px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:22px auto 8px;max-width:520px}
+.pod{flex:1 1 0;display:flex;flex-direction:column;align-items:center;max-width:170px}
+.pod .figs{display:flex;justify-content:center;align-items:flex-end;gap:2px;width:100%;margin-bottom:-6px;position:relative;z-index:1}
+.pod .figs img{display:block;height:var(--fh);max-width:calc(100% / var(--n));object-fit:contain;filter:drop-shadow(0 4px 6px #0007)}
+.pod.p1{--fh:clamp(110px,34vw,170px)}.pod.p2{--fh:clamp(92px,28vw,140px)}.pod.p3{--fh:clamp(80px,24vw,122px)}
+.pod .step{width:100%;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#f8e7bd,#e2b866 70%,#c58f3c);box-shadow:inset 0 3px 0 #fff6,0 8px 16px #0008;color:#2b2016;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pod.p1 .step{min-height:112px}.pod.p2 .step{min-height:84px;background:linear-gradient(180deg,#eef0f3,#c7ccd4 70%,#9aa1ab)}.pod.p3 .step{min-height:64px;background:linear-gradient(180deg,#f2d2b0,#d79a62 70%,#a86a35)}
+.pod .num{font:700 30px/1 Cinzel,serif}.pod .num sup{font-size:.5em}
+.pod .nm{font:400 15px/1.1 'Special Elite',Cinzel,serif;overflow-wrap:anywhere;text-align:center;display:flex;align-items:center;gap:4px}
+.pod .nm i,.others i{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px #2b2016}
+.pod .pts{font:400 13px 'Special Elite',serif;opacity:.8}
+.others{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin:14px 0 4px}
+.others div{display:flex;flex-direction:column;align-items:center;font:400 14px/1.2 'Special Elite',serif;color:#f6ecd6;max-width:110px;text-align:center}
+.others img{height:70px;filter:drop-shadow(0 3px 5px #0008)}
+@media(prefers-reduced-motion:no-preference){.pod .figs img{animation:rise .8s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--dl)}.pod .step{animation:grow .6s ease-out both;animation-delay:calc(var(--dl) - .3s);transform-origin:bottom}}
+@keyframes rise{from{opacity:0;transform:translateY(40px) scale(.6)}}
+@keyframes grow{from{transform:scaleY(0)}}
 </style>
 </head>
 <body>
@@ -174,7 +198,7 @@ details summary{cursor:pointer;color:var(--soft)}
 <!-- 3b. Un carnet -->
 <section id="s-carnet" class="hidden">
  <h2 id="c-title">Carnet</h2>
- <div class="card"><h3>Couleur du voyageur</h3><p class="hint" id="c-colhint">Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.</p><div class="colors" id="c-colors" style="margin-top:8px"></div>
+ <div class="card"><h3>Personnage du voyageur</h3><p class="hint" id="c-colhint">Choisissez le personnage de ce carnet (sa couleur) : son score y sera enregistré.</p><div class="colors" id="c-colors" style="margin-top:8px"></div>
   <div id="c-pseudo-box" class="hidden" style="margin-top:12px"><label for="c-pseudo"><h3>Pseudo du voyageur</h3></label><input type="text" id="c-pseudo" maxlength="15" autocomplete="off" minlength="3" placeholder="3 à 15 caractères"></div></div>
  <div id="c-photo">
   <div id="live" class="hidden"><p class="hint">Tenez le téléphone droit, au-dessus du carnet posé à plat, le côté 01‑02 en haut. Faites coïncider les cases du carnet avec le gabarit doré, puis prenez la photo.</p><div class="stage"><video id="vid" playsinline muted autoplay class="hidden"></video><canvas id="ov" style="display:block;width:100%"></canvas></div><div class="row"><button class="main" id="shoot">Prendre la photo</button><button id="live-stop">Annuler</button></div></div>
@@ -208,6 +232,7 @@ details summary{cursor:pointer;color:var(--soft)}
    <p class="kicker">Le jour de Dimidium s'achève</p>
    <h2>Classement des Voyageurs</h2>
    <p class="hint light" id="r-card"></p>
+   <div id="podium"></div>
    <div id="winner"></div>
    <div id="ranking" class="stamps"></div>
   </div>
@@ -296,7 +321,9 @@ $('to-score').onclick = () => { S.step = 'score'; save(); renderScore(); show('s
 $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play'); };
 
 /* ---------- Décompte ---------- */
-const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : `<div class="dot" style="background:${COLORS[p.color][1]}"></div>`;
+const PERSO = k => `perso/p${k + 1}.png?v=1`;
+const ava = (k, sz, more = '') => `<span class="ava" style="${k == null ? '' : `--c:${COLORS[k][1]};background-image:url(${PERSO(k)});`}${sz ? `width:${sz}px;height:${sz}px;` : ''}${more}"></span>`;
+const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : ava(p.color);
 const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
 function renderScore() {
   $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(who(p))}</h3><span class="hint">${result(p).invalid ? 'Carnet à corriger' : 'Touchez le score pour corriger'}</span></div><button data-pl="${i}"><span class="score">${result(p).total ?? '—'}${result(p).total != null ? ' pts' : ''}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
@@ -323,7 +350,7 @@ function openCarnet(i) {
   if (grid) renderCarnet();
   show('s-carnet');
 }
-function renderColors() { const p0 = S.players[cur]; $('c-pseudo-box').classList.toggle('hidden', p0.color == null); $('c-pseudo').value = p0.pseudo || ''; const p = p0, taken = S.players.filter((q, i) => i !== cur).map(q => q.color); $('c-colors').innerHTML = COLORS.map(([n, c], k) => `<button data-c="${k}" class="${p.color === k ? 'on' : ''}" style="background:${c}" aria-label="${n}" ${taken.includes(k) ? 'disabled title="Déjà pris"' : ''}></button>`).join(''); okState(); }
+function renderColors() { const p0 = S.players[cur]; $('c-pseudo-box').classList.toggle('hidden', p0.color == null); $('c-pseudo').value = p0.pseudo || ''; const p = p0, taken = S.players.filter((q, i) => i !== cur).map(q => q.color); $('c-colors').innerHTML = COLORS.map(([n, c], k) => `<button data-c="${k}" class="perso${p.color === k ? ' on' : ''}" style="--c:${c}" aria-label="Personnage ${k + 1}, ${n}" aria-pressed="${p.color === k}" ${taken.includes(k) ? 'disabled title="Déjà pris"' : ''}><img src="${PERSO(k)}" alt=""><i></i>${n}</button>`).join(''); okState(); }
 $('c-colors').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const p = S.players[cur], k = +b.dataset.c; const auto = /^Carnet \d+$/.test(p.name) || COLORS.some(x => x[0] === p.name); p.color = p.color === k ? null : k; if (auto) p.name = p.color == null ? 'Carnet ' + (cur + 1) : COLORS[k][0]; $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name); save(); renderColors(); });
 const dropUnfinished = () => { if (cur >= 0 && S.players[cur] && !S.players[cur].done) S.players.splice(cur, 1); save(); };
 $('c-back').onclick = () => { stopLive(); dropUnfinished(); renderScore(); show('s-score'); };
@@ -355,7 +382,7 @@ function breakdown(res) {
   return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
 }
 let lastRes = null;
-function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || (p.pseudo || '').trim().length < 3; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez la couleur du meeple de ce carnet : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur (3 à 15 caractères) pour valider le carnet.' : 'Couleur et pseudo enregistrés.'; }
+function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || (p.pseudo || '').trim().length < 3; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez le personnage de ce carnet (sa couleur) : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur (3 à 15 caractères) pour valider le carnet.' : 'Personnage et pseudo enregistrés.'; }
 $('c-pseudo').addEventListener('input', () => { const p = S.players[cur]; p.pseudo = $('c-pseudo').value.slice(0, 15); save(); okState(); });
 const who = p => (p.pseudo || '').trim() || (p.color != null ? COLORS[p.color][0] : p.name);
 function renderCarnetScore() {
@@ -502,7 +529,7 @@ const fitCv = document.createElement('canvas').getContext('2d');
 function fitRatio(t) { fitCv.font = "100px 'Special Elite', Cinzel, Georgia, serif"; return Math.max(fitCv.measureText(t).width / 100, 75 / 18); }
 function stampHTML(x, pos, big) {
   const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><div class="si"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}<small>pts</small></span><span class="ps" style="font-size:calc(75cqw / ${fitRatio(who(x.p)).toFixed(4)})">${esc(who(x.p))}</span></div>${big ? '' : `<div class="who"><i style="background:${col[1]}"></i>${esc(col[0])}</div>`}</div>`;
+  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><div class="si"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}<small>pts</small></span><span class="ps" style="font-size:calc(75cqw / ${fitRatio(who(x.p)).toFixed(4)})">${esc(who(x.p))}</span></div>${big ? '' : `<div class="who">${ava(x.p.color, 26)}${esc(col[0])}</div>`}</div>`;
 }
 function sky() {
   const el = $('sky'); let h = '';
@@ -550,7 +577,8 @@ async function resultImage(rows) {
   const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
   const perRow = 3, sw = 260, sh = Math.round(sw * stamp.height / stamp.width);
   const ww = 460, wh = Math.round(ww * stamp.height / stamp.width);
-  const H = 350 + win.length * (wh + 150) + Math.ceil(rest.length / perRow) * (sh + 140) + 120;
+  const PH = 540;
+  const H = 410 + PH + win.length * (wh + 150) + Math.ceil(rest.length / perRow) * (sh + 140) + 120;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const grd = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, H); grd.addColorStop(0, '#3c3f7a'); grd.addColorStop(.55, '#1d2248'); grd.addColorStop(1, '#120f26');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
@@ -586,7 +614,37 @@ async function resultImage(rows) {
     g.font = `700 ${Math.round(r * 0.15)}px Cinzel, Georgia, serif`; g.fillText(new Date().toLocaleDateString('fr-FR'), 0, -2); g.font = `${Math.round(r * 0.13)}px Cinzel, Georgia, serif`; g.fillText('12e heure', 0, r * 0.22);
     g.restore();
   };
-  let y = 340;
+  /* podium des personnages */
+  const figs = {};
+  await Promise.all(rows.filter(x => x.pos <= 3 && x.p.color != null).map(x => loadImg(PERSO(x.p.color)).then(im => { figs[x.p.color] = im; }).catch(() => {})));
+  const floor = 270 + PH - 30, stepW = 270, gapS = 24, SH = { 1: 210, 2: 165, 3: 135 }, FH = { 1: 250, 2: 215, 3: 185 };
+  const GR = { 1: ['#f8e7bd', '#e2b866', '#c58f3c'], 2: ['#eef0f3', '#c7ccd4', '#9aa1ab'], 3: ['#f2d2b0', '#d79a62', '#a86a35'] };
+  [2, 1, 3].forEach((n, idx) => {
+    const grp = rows.filter(x => x.pos === n); if (!grp.length) return;
+    const cx = W / 2 + (idx - 1) * (stepW + gapS), top = floor - SH[n], x0 = cx - stepW / 2;
+    const lg = g.createLinearGradient(0, top, 0, floor); lg.addColorStop(0, GR[n][0]); lg.addColorStop(.7, GR[n][1]); lg.addColorStop(1, GR[n][2]);
+    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 22; g.shadowOffsetY = 10; g.fillStyle = lg;
+    g.beginPath(); g.roundRect ? g.roundRect(x0, top, stepW, SH[n], [14, 14, 4, 4]) : g.rect(x0, top, stepW, SH[n]); g.fill(); g.restore();
+    // personnages debout sur la marche
+    const ims = grp.map(x => figs[x.p.color]).filter(Boolean);
+    const fh = FH[n] * (ims.length > 1 ? Math.min(1, 1.25 / ims.length + 0.2) : 1);
+    const ws = ims.map(im => fh * im.width / im.height), tw = ws.reduce((a, b) => a + b, 0) + (ims.length - 1) * 4;
+    const k = Math.min(1, (stepW + 20) / tw); let fx = cx - tw * k / 2;
+    ims.forEach((im, i) => { g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.drawImage(im, fx, top + 8 - fh * k, ws[i] * k, fh * k); g.restore(); fx += (ws[i] + 4) * k; });
+    // rang, noms et points sur la marche
+    g.fillStyle = '#2b2016'; g.textAlign = 'center';
+    g.font = '700 46px Cinzel, Georgia, serif'; const nW = g.measureText(String(n)).width; g.font = '700 24px Cinzel, Georgia, serif'; const sW = g.measureText(n === 1 ? 'er' : 'e').width; g.textAlign = 'left'; g.fillText(n === 1 ? 'er' : 'e', cx - (nW + sW) / 2 + nW + 2, top + 34); g.font = '700 46px Cinzel, Georgia, serif'; g.fillText(String(n), cx - (nW + sW) / 2, top + 52); g.textAlign = 'center';
+    let ty = top + 52 + 34; const lh = grp.length > 1 ? 30 : 38;
+    grp.forEach(x => {
+      const name = who(x.p), fs = Math.min(lh - 4, (stepW - 50) / fitRatio(name));
+      g.font = `400 ${fs}px 'Special Elite', Cinzel, Georgia, serif`; const nw = g.measureText(name).width;
+      g.fillStyle = (COLORS[x.p.color] || ['?', '#999'])[1]; g.strokeStyle = '#2b2016'; g.lineWidth = 2; g.beginPath(); g.arc(cx - nw / 2 - 14, ty - fs * 0.32, 8, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#2b2016'; g.fillText(name, cx + 6, ty);
+      if (SH[n] > 120 || grp.length === 1) { g.font = `400 ${Math.round(lh * 0.62)}px 'Special Elite', Cinzel, Georgia, serif`; g.globalAlpha = .8; g.fillText(`${x.r.total ?? '—'} pts`, cx, ty + lh * 0.75); g.globalAlpha = 1; }
+      ty += lh * 1.55;
+    });
+  });
+  let y = 400 + PH;
   for (const x of win) {
     const col = COLORS[x.p.color] || ['?', '#999'];
     drawStamp((W - ww) / 2, y, ww, wh, '1er', x.r.total, who(x.p));
@@ -607,6 +665,17 @@ async function resultImage(rows) {
   return c.toDataURL('image/jpeg', 0.85);
 }
 try { document.fonts.load("100px 'Special Elite'").then(() => { if (!$('s-results').classList.contains('hidden')) renderResults(); }); } catch (e) {}
+function podiumHTML(rows) {
+  const nm = x => `<span class="nm"><i style="--c:${COLORS[x.p.color]?.[1] || '#999'}"></i>${esc(who(x.p))}</span>`;
+  const img = x => x.p.color != null ? `<img src="${PERSO(x.p.color)}" alt="">` : '';
+  const delay = { 1: 1.5, 2: 1, 3: 0.5 };
+  const places = [2, 1, 3].map(n => {
+    const g = rows.filter(x => x.pos === n); if (!g.length) return '';
+    return `<div class="pod p${n}" style="--dl:${delay[n]}s;--n:${g.length}" aria-label="${n === 1 ? '1er' : n + 'e'} : ${esc(g.map(x => who(x.p)).join(', '))}"><div class="figs">${g.map(x => img(x)).join('')}</div><div class="step"><span class="num">${n}<sup>${n === 1 ? 'er' : 'e'}</sup></span>${g.map(x => nm(x) + `<span class="pts">${x.r.total ?? '—'} pts</span>`).join('')}</div></div>`;
+  }).join('');
+  const others = rows.filter(x => x.pos > 3);
+  return `<div class="podium">${places}</div>` + (others.length ? `<div class="others">${others.map(x => `<div>${img(x)}<span>${x.pos}e · ${esc(who(x.p))}</span><span>${x.r.total ?? '—'} pts</span></div>`).join('')}</div>` : '');
+}
 function renderResults() {
   const k = D.CARDS[S.card - 1];
   $('r-card').textContent = `Carte comptage ${k.n} · ${k.name}`;
@@ -614,7 +683,8 @@ function renderResults() {
   let pos = 0;
   rows.forEach((x, i) => { const prev = rows[i - 1]; if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1; x.pos = pos; });
   const win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
-  $('winner').innerHTML = win.map(x => { const col = COLORS[x.p.color] || ['?', '#999']; return `<div class="wst">${stampHTML(x, 1, true)}${postmark(new Date().toLocaleDateString('fr-FR'), '#ffffff')}</div><div class="crown"><span class="dot" style="display:inline-block;vertical-align:-6px;width:24px;height:24px;background:${col[1]};margin-right:8px"></span>Victoire de ${esc(who(x.p))}</div>`; }).join('') + (win.length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '');
+  $('podium').innerHTML = podiumHTML(rows);
+  $('winner').innerHTML = win.map(x => { const col = COLORS[x.p.color] || ['?', '#999']; return `<div class="wst">${stampHTML(x, 1, true)}${postmark(new Date().toLocaleDateString('fr-FR'), '#ffffff')}</div><div class="crown">${ava(x.p.color, 34, 'vertical-align:-9px;margin-right:8px')}Victoire de ${esc(who(x.p))}</div>`; }).join('') + (win.length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '');
   $('ranking').innerHTML = rest.map(x => stampHTML(x, x.pos, false)).join('');
   lastRows = rows;
   $('r-detail').innerHTML = rows.map(x => `<h3 style="margin-top:12px">${x.pos}. ${esc(who(x.p))}</h3>${breakdown(x.r)}`).join('');
