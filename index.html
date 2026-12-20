@@ -92,6 +92,7 @@ video{background:#000}
 .final{position:relative;overflow:hidden;border-radius:18px;margin:18px 0;background:radial-gradient(ellipse at 50% 0%,#3c3f7a 0%,#1d2248 55%,#120f26 100%);color:#f6ecd6}
 .final-in{position:relative;padding:26px 16px 30px;text-align:center}
 .final h2{color:#f6d58e;margin:4px 0 6px}
+.gtitle{margin:0 0 10px;font:400 clamp(19px,5.2vw,26px)/1.15 'Special Elite',Cinzel,serif;color:#f6ecd6;letter-spacing:.02em}
 .kicker{margin:0;font-style:italic;color:#d8c8f0}
 .hint.light{color:#cfc3e8}
 .sky{position:absolute;inset:0;pointer-events:none}
@@ -230,12 +231,11 @@ details summary{cursor:pointer;color:var(--soft)}
  <div class="final">
   <div class="sky" id="sky" aria-hidden="true"></div>
   <div class="final-in">
+   <p class="gtitle">Les Voyageurs de l'ambre : Dimidium</p>
    <p class="kicker">Le jour de Dimidium s'achève</p>
    <h2>Classement des Voyageurs</h2>
    <p class="hint light" id="r-card"></p>
    <div id="podium"></div>
-   <div id="winner"></div>
-   <div id="ranking" class="stamps"></div>
   </div>
  </div>
  <details class="card"><summary>Détail des points</summary><div id="r-detail"></div></details>
@@ -524,14 +524,8 @@ $('shoot').onclick = () => {
 };
 
 /* ---------- Classement ---------- */
-const postmark = (txt, col) => `<svg class="post" viewBox="0 0 200 200" aria-hidden="true"><defs><path id="pm${col.slice(1)}" d="M100,100 m-70,0 a70,70 0 1,1 140,0 a70,70 0 1,1 -140,0"/></defs><g fill="none" stroke="${col}" stroke-width="5"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="52"/></g><text fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="21" letter-spacing="3"><textPath href="#pm${col.slice(1)}">DIMIDIUM · VOYAGE ACCOMPLI ·</textPath></text><text x="100" y="96" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-weight="700" font-size="14">${txt}</text><text x="100" y="118" text-anchor="middle" fill="${col}" font-family="Cinzel,serif" font-size="13">12e heure</text></svg>`;
-const MEDAL = [['#f2c14e', '#b8860b'], ['#d9dde3', '#8d949e'], ['#e0a36a', '#9a5a2a'], ['#c9b48f', '#7d6a48']];
 const fitCv = document.createElement('canvas').getContext('2d');
 function fitRatio(t) { fitCv.font = "100px 'Special Elite', Cinzel, Georgia, serif"; return Math.max(fitCv.measureText(t).width / 100, 75 / 18); }
-function stampHTML(x, pos, big) {
-  const col = x.p.color != null ? COLORS[x.p.color] : ['?', '#999'];
-  return `<div class="stamp" style="animation-delay:${0.25 + pos * 0.15}s"><div class="si"><img src="stamp.png?v=1" alt=""><span class="rk" style="--m:${MEDAL[Math.min(pos, 4) - 1][0]};--md:${MEDAL[Math.min(pos, 4) - 1][1]}"><span>${pos}<sup>${pos === 1 ? 'er' : 'e'}</sup></span></span><span class="v">${x.r.total}<small>pts</small></span><span class="ps" style="font-size:calc(75cqw / ${fitRatio(who(x.p)).toFixed(4)})">${esc(who(x.p))}</span></div>${big ? '' : `<div class="who">${ava(x.p.color, 26)}${esc(col[0])}</div>`}</div>`;
-}
 function sky() {
   const el = $('sky'); let h = '';
   for (let i = 0; i < 42; i++) { const sz = 8 + Math.random() * 16; h += `<span class="star" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;font-size:${sz}px;--d:${(1 + Math.random() * 2.5).toFixed(2)}s;animation-delay:-${(Math.random() * 3).toFixed(2)}s">${Math.random() < .55 ? '✦' : '★'}</span>`; }
@@ -574,51 +568,25 @@ $('mail-form').addEventListener('submit', async e => {
 function loadImg(src) { return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error('image ' + src)); i.src = src; }); }
 async function resultImage(rows) {
   try { await document.fonts.load("64px 'Special Elite'"); await document.fonts.ready; } catch (e) {}
-  const stamp = await loadImg('stamp.png?v=1');
-  const W = 1080, win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
-  const perRow = 3, sw = 260, sh = Math.round(sw * stamp.height / stamp.width);
-  const ww = 460, wh = Math.round(ww * stamp.height / stamp.width);
+  const W = 1080;
+  const perRow = 3;
   const PH = 540;
-  const H = 410 + PH + win.length * (wh + 150) + Math.ceil(rest.length / perRow) * (sh + 140) + 120;
+  const others = rows.filter(x => x.pos > 3), OH = 360;
+  const H = 360 + PH + 40 + Math.ceil(others.length / perRow) * OH + 60;
   const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   const grd = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, H); grd.addColorStop(0, '#3c3f7a'); grd.addColorStop(.55, '#1d2248'); grd.addColorStop(1, '#120f26');
   g.fillStyle = grd; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * H, r = 1 + Math.random() * 3; g.fillStyle = `rgba(255,233,168,${0.3 + Math.random() * 0.7})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
   g.font = '40px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d8c8f0';
   const ctr = (t, y) => { g.textAlign = 'center'; g.fillText(t, W / 2, y); };
-  g.font = 'italic 40px "Cormorant Garamond", Georgia, serif'; ctr("Le jour de Dimidium s'achève", 90);
-  g.font = '700 66px Cinzel, Georgia, serif'; g.fillStyle = '#f6d58e'; ctr('Classement des Voyageurs', 170);
-  const k = D.CARDS[S.card - 1]; g.font = '36px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#cfc3e8'; ctr(`Carte comptage ${k.n} · ${k.name} · ${new Date().toLocaleDateString('fr-FR')}`, 228);
-  const drawStamp = (x, y, w, h, rk, val, name) => {
-    g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24; g.shadowOffsetY = 10; g.drawImage(stamp, x, y, w, h); g.restore();
-    g.fillStyle = '#1d2a5c'; const fv = Math.round(w * 0.4), fp = Math.round(w * 0.13);
-    g.font = `400 ${fv}px 'Special Elite', Cinzel, Georgia, serif`; const vw = g.measureText(String(val)).width; g.font = `400 ${fp}px 'Special Elite', Cinzel, Georgia, serif`; const pw = g.measureText('pts').width;
-    const vx = x + w / 2 - (vw + pw + w * 0.02) / 2; g.textAlign = 'left';
-    g.font = `400 ${fv}px 'Special Elite', Cinzel, Georgia, serif`; g.fillText(String(val), vx, y + h * 0.5 + w * 0.1);
-    g.font = `400 ${fp}px 'Special Elite', Cinzel, Georgia, serif`; g.fillText('pts', vx + vw + w * 0.02, y + h * 0.5 + w * 0.1);
-    if (name) { const fs = Math.min(w * 0.18, w * 0.75 / fitRatio(name)); g.font = `400 ${fs}px 'Special Elite', Cinzel, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, x + w / 2, y + h * 0.79); g.textBaseline = 'alphabetic'; }
-    const pos = parseInt(rk), md = MEDAL[Math.min(pos, 4) - 1], r = w * 0.23, cx = x + w * 0.02, cy = y + h * 0.02;
-    const mg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.1, cx, cy, r); mg.addColorStop(0, '#fff6d0'); mg.addColorStop(.55, md[0]); mg.addColorStop(1, md[1]);
-    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 16; g.shadowOffsetY = 6; g.fillStyle = mg; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.restore();
-    g.strokeStyle = '#fff8e4'; g.lineWidth = Math.max(3, w * 0.012); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke();
-    const num = String(pos), suf = pos === 1 ? 'er' : 'e', f1 = Math.round(r * 0.95), f2 = Math.round(r * 0.48);
-    g.fillStyle = '#2b2016'; g.textAlign = 'left'; g.font = `700 ${f1}px Cinzel, Georgia, serif`; const w1 = g.measureText(num).width;
-    g.font = `700 ${f2}px Cinzel, Georgia, serif`; const w2 = g.measureText(suf).width; const sx0 = cx - (w1 + w2) / 2;
-    g.font = `700 ${f1}px Cinzel, Georgia, serif`; g.fillText(num, sx0, cy + f1 * 0.35);
-    g.font = `700 ${f2}px Cinzel, Georgia, serif`; g.fillText(suf, sx0 + w1 + 1, cy - f1 * 0.1);
-  };
-  const postmark = (cx, cy, r) => {
-    g.save(); g.translate(cx, cy); g.rotate(-0.25); g.strokeStyle = g.fillStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 5; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 6;
-    g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); g.beginPath(); g.arc(0, 0, r * 0.56, 0, 7); g.stroke();
-    const txt = 'DIMIDIUM · VOYAGE ACCOMPLI · '; g.font = `700 ${Math.round(r * 0.2)}px Cinzel, Georgia, serif`; g.textAlign = 'center';
-    for (let i = 0; i < txt.length; i++) { const a = -Math.PI / 2 + i * 2 * Math.PI / txt.length; g.save(); g.rotate(a + Math.PI / 2); g.fillText(txt[i], 0, -r * 0.72); g.restore(); }
-    g.font = `700 ${Math.round(r * 0.15)}px Cinzel, Georgia, serif`; g.fillText(new Date().toLocaleDateString('fr-FR'), 0, -2); g.font = `${Math.round(r * 0.13)}px Cinzel, Georgia, serif`; g.fillText('12e heure', 0, r * 0.22);
-    g.restore();
-  };
+  g.font = "400 54px 'Special Elite', Cinzel, Georgia, serif"; g.fillStyle = '#f6ecd6'; ctr("Les Voyageurs de l'ambre : Dimidium", 90);
+  g.fillStyle = '#d8c8f0'; g.font = 'italic 40px "Cormorant Garamond", Georgia, serif'; ctr("Le jour de Dimidium s'achève", 180);
+  g.font = '700 66px Cinzel, Georgia, serif'; g.fillStyle = '#f6d58e'; ctr('Classement des Voyageurs', 260);
+  const k = D.CARDS[S.card - 1]; g.font = '36px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#cfc3e8'; ctr(`Carte comptage ${k.n} · ${k.name} · ${new Date().toLocaleDateString('fr-FR')}`, 318);
   /* podium des personnages */
   const figs = {};
-  await Promise.all(rows.filter(x => x.pos <= 3 && x.p.color != null).map(x => loadImg(PERSO(x.p.color, x.pos)).then(im => { figs[x.p.color] = im; }).catch(() => {})));
-  const floor = 270 + PH - 30, stepW = 270, gapS = 24, SH = { 1: 210, 2: 165, 3: 135 }, FH = { 1: 250, 2: 215, 3: 185 };
+  await Promise.all(rows.filter(x => x.p.color != null).map(x => loadImg(PERSO(x.p.color, x.pos <= 3 ? x.pos : 'D')).then(im => { figs[x.p.color] = im; }).catch(() => {})));
+  const floor = 360 + PH - 30, stepW = 270, gapS = 24, SH = { 1: 210, 2: 165, 3: 135 }, FH = { 1: 250, 2: 215, 3: 185 };
   const GR = { 1: ['#f8e7bd', '#e2b866', '#c58f3c'], 2: ['#eef0f3', '#c7ccd4', '#9aa1ab'], 3: ['#f2d2b0', '#d79a62', '#a86a35'] };
   [2, 1, 3].forEach((n, idx) => {
     const grp = rows.filter(x => x.pos === n); if (!grp.length) return;
@@ -645,24 +613,15 @@ async function resultImage(rows) {
       ty += lh * 1.55;
     });
   });
-  let y = 400 + PH;
-  for (const x of win) {
-    const col = COLORS[x.p.color] || ['?', '#999'];
-    drawStamp((W - ww) / 2, y, ww, wh, '1er', x.r.total, who(x.p));
-    postmark(W / 2 + ww * 0.42, y + 40, 115);
-    g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.font = '700 44px Cinzel, Georgia, serif'; const vtw = g.measureText('Victoire de ' + who(x.p)).width; g.beginPath(); g.arc(W / 2 + 20 - vtw / 2 - 34, y + wh + 62, 18, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#f6d58e'; g.font = '700 44px Cinzel, Georgia, serif'; g.textAlign = 'left'; g.textAlign = 'center'; g.fillText('Victoire de ' + who(x.p), W / 2 + 20, y + wh + 77);
-    y += wh + 150;
-  }
-  rest.forEach((x, i) => {
-    const col = COLORS[x.p.color] || ['?', '#999'], n = Math.min(perRow, rest.length - Math.floor(i / perRow) * perRow);
-    const row = Math.floor(i / perRow), j = i % perRow, gap = 40, tot = n * sw + (n - 1) * gap;
-    const sx = (W - tot) / 2 + j * (sw + gap), sy = y + row * (sh + 140);
-    drawStamp(sx, sy, sw, sh, x.pos + 'e', x.r.total, who(x.p));
-    g.fillStyle = col[1]; g.strokeStyle = '#f6ecd6'; g.lineWidth = 3; g.beginPath(); g.arc(sx + sw / 2 - 60, sy + sh + 40, 13, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#f6ecd6'; g.font = '700 38px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'left'; g.fillText(col[0], sx + sw / 2 - 38, sy + sh + 52);
+  /* joueurs hors podium : personnage, pseudo, score puis place */
+  others.forEach((x, i) => {
+    const n = Math.min(perRow, others.length - Math.floor(i / perRow) * perRow), row = Math.floor(i / perRow), j = i % perRow, cw = 300;
+    const cx = W / 2 + (j - (n - 1) / 2) * cw, top = floor + 40 + row * OH, im = figs[x.p.color];
+    if (im) { const fh = 210, fw = Math.min(cw - 20, fh * im.width / im.height), h2 = fw * im.height / im.width; g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.drawImage(im, cx - fw / 2, top + fh - h2, fw, h2); g.restore(); }
+    g.textAlign = 'center'; const name = who(x.p); g.font = `400 ${Math.min(36, (cw - 30) / fitRatio(name))}px 'Special Elite', Cinzel, Georgia, serif`; g.fillStyle = '#f6d58e'; g.fillText(name, cx, top + 252);
+    g.font = "400 30px 'Special Elite', Cinzel, Georgia, serif"; g.fillStyle = '#f6ecd6'; g.fillText(`${x.r.total ?? '—'} pts`, cx, top + 292);
+    g.globalAlpha = .8; g.font = "400 26px 'Special Elite', Cinzel, Georgia, serif"; g.fillText(`${x.pos}e place`, cx, top + 328); g.globalAlpha = 1;
   });
-  g.fillStyle = '#cfc3e8'; g.font = 'italic 32px "Cormorant Garamond", Georgia, serif'; ctr("Les Voyageurs de l'Ambre · Dimidium", H - 50);
   return c.toDataURL('image/jpeg', 0.85);
 }
 try { document.fonts.load("100px 'Special Elite'").then(() => { if (!$('s-results').classList.contains('hidden')) renderResults(); }); } catch (e) {}
@@ -675,7 +634,8 @@ function podiumHTML(rows) {
     return `<div class="pod p${n}" style="--dl:${delay[n]}s;--n:${g.length}" aria-label="${n === 1 ? '1er' : n + 'e'} : ${esc(g.map(x => who(x.p)).join(', '))}"><div class="figs">${g.map(x => img(x, n)).join('')}</div><div class="step"><span class="num">${n}<sup>${n === 1 ? 'er' : 'e'}</sup></span>${g.map(x => nm(x) + `<span class="pts">${x.r.total ?? '—'} pts</span>`).join('')}</div></div>`;
   }).join('');
   const others = rows.filter(x => x.pos > 3);
-  return `<div class="podium">${places}</div>` + (others.length ? `<div class="others">${others.map(x => `<div>${img(x, 'D')}<b>${esc(who(x.p))}</b><span>${x.r.total ?? '—'} pts</span><span class="pl">${x.pos}e place</span></div>`).join('')}</div>` : '');
+  const tie = rows.filter(x => x.pos === 1).length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '';
+  return `<div class="podium">${places}</div>${tie}` + (others.length ? `<div class="others">${others.map(x => `<div>${img(x, 'D')}<b>${esc(who(x.p))}</b><span>${x.r.total ?? '—'} pts</span><span class="pl">${x.pos}e place</span></div>`).join('')}</div>` : '');
 }
 function renderResults() {
   const k = D.CARDS[S.card - 1];
@@ -683,10 +643,7 @@ function renderResults() {
   const rows = S.players.map(p => ({ p, r: result(p) })).sort((a, b) => (b.r.total ?? -1) - (a.r.total ?? -1) || b.r.nR - a.r.nR || b.r.nB - a.r.nB);
   let pos = 0;
   rows.forEach((x, i) => { const prev = rows[i - 1]; if (!prev || prev.r.total !== x.r.total || prev.r.nR !== x.r.nR || prev.r.nB !== x.r.nB) pos = i + 1; x.pos = pos; });
-  const win = rows.filter(x => x.pos === 1), rest = rows.filter(x => x.pos !== 1);
   $('podium').innerHTML = podiumHTML(rows);
-  $('winner').innerHTML = win.map(x => { const col = COLORS[x.p.color] || ['?', '#999']; return `<div class="wst">${stampHTML(x, 1, true)}${postmark(new Date().toLocaleDateString('fr-FR'), '#ffffff')}</div><div class="crown">${ava(x.p.color, 34, 'vertical-align:-9px;margin-right:8px')}Victoire de ${esc(who(x.p))}</div>`; }).join('') + (win.length > 1 ? '<p class="hint light">Égalité parfaite : la victoire est partagée.</p>' : '');
-  $('ranking').innerHTML = rest.map(x => stampHTML(x, x.pos, false)).join('');
   lastRows = rows;
   $('r-detail').innerHTML = rows.map(x => `<h3 style="margin-top:12px">${x.pos}. ${esc(who(x.p))}</h3>${breakdown(x.r)}`).join('');
   sky();
