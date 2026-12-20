@@ -146,7 +146,8 @@ details summary{cursor:pointer;color:var(--soft)}
 .pod .pts{font:400 13px 'Special Elite',serif;opacity:.8}
 .others{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin:14px 0 4px}
 .others div{display:flex;flex-direction:column;align-items:center;font:400 14px/1.2 'Special Elite',serif;color:#f6ecd6;max-width:110px;text-align:center}
-.others img{height:70px;filter:drop-shadow(0 3px 5px #0008)}
+.others b{font-weight:400;color:#f6d58e}.others .pl{opacity:.8;font-size:13px;white-space:nowrap}
+.others img{height:96px;filter:drop-shadow(0 3px 5px #0008)}
 @media(prefers-reduced-motion:no-preference){.pod .figs img{animation:rise .8s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--dl)}.pod .step{animation:grow .6s ease-out both;animation-delay:calc(var(--dl) - .3s);transform-origin:bottom}}
 @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.6)}}
 @keyframes grow{from{transform:scaleY(0)}}
@@ -321,7 +322,7 @@ $('to-score').onclick = () => { S.step = 'score'; save(); renderScore(); show('s
 $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-play'); };
 
 /* ---------- Décompte ---------- */
-const PERSO = k => `perso/p${k + 1}.png?v=1`;
+const PERSO = (k, v) => v ? `perso/p${k + 1}_${v}.webp?v=1` : `perso/p${k + 1}.png?v=1`; // v : 1 = coupe, 2 et 3 = médailles, D = médaille D
 const ava = (k, sz, more = '') => `<span class="ava" style="${k == null ? '' : `--c:${COLORS[k][1]};background-image:url(${PERSO(k)});`}${sz ? `width:${sz}px;height:${sz}px;` : ''}${more}"></span>`;
 const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : ava(p.color);
 const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
@@ -616,7 +617,7 @@ async function resultImage(rows) {
   };
   /* podium des personnages */
   const figs = {};
-  await Promise.all(rows.filter(x => x.pos <= 3 && x.p.color != null).map(x => loadImg(PERSO(x.p.color)).then(im => { figs[x.p.color] = im; }).catch(() => {})));
+  await Promise.all(rows.filter(x => x.pos <= 3 && x.p.color != null).map(x => loadImg(PERSO(x.p.color, x.pos)).then(im => { figs[x.p.color] = im; }).catch(() => {})));
   const floor = 270 + PH - 30, stepW = 270, gapS = 24, SH = { 1: 210, 2: 165, 3: 135 }, FH = { 1: 250, 2: 215, 3: 185 };
   const GR = { 1: ['#f8e7bd', '#e2b866', '#c58f3c'], 2: ['#eef0f3', '#c7ccd4', '#9aa1ab'], 3: ['#f2d2b0', '#d79a62', '#a86a35'] };
   [2, 1, 3].forEach((n, idx) => {
@@ -667,14 +668,14 @@ async function resultImage(rows) {
 try { document.fonts.load("100px 'Special Elite'").then(() => { if (!$('s-results').classList.contains('hidden')) renderResults(); }); } catch (e) {}
 function podiumHTML(rows) {
   const nm = x => `<span class="nm"><i style="--c:${COLORS[x.p.color]?.[1] || '#999'}"></i>${esc(who(x.p))}</span>`;
-  const img = x => x.p.color != null ? `<img src="${PERSO(x.p.color)}" alt="">` : '';
+  const img = (x, v) => x.p.color != null ? `<img src="${PERSO(x.p.color, v)}" alt="">` : '';
   const delay = { 1: 1.5, 2: 1, 3: 0.5 };
   const places = [2, 1, 3].map(n => {
     const g = rows.filter(x => x.pos === n); if (!g.length) return '';
-    return `<div class="pod p${n}" style="--dl:${delay[n]}s;--n:${g.length}" aria-label="${n === 1 ? '1er' : n + 'e'} : ${esc(g.map(x => who(x.p)).join(', '))}"><div class="figs">${g.map(x => img(x)).join('')}</div><div class="step"><span class="num">${n}<sup>${n === 1 ? 'er' : 'e'}</sup></span>${g.map(x => nm(x) + `<span class="pts">${x.r.total ?? '—'} pts</span>`).join('')}</div></div>`;
+    return `<div class="pod p${n}" style="--dl:${delay[n]}s;--n:${g.length}" aria-label="${n === 1 ? '1er' : n + 'e'} : ${esc(g.map(x => who(x.p)).join(', '))}"><div class="figs">${g.map(x => img(x, n)).join('')}</div><div class="step"><span class="num">${n}<sup>${n === 1 ? 'er' : 'e'}</sup></span>${g.map(x => nm(x) + `<span class="pts">${x.r.total ?? '—'} pts</span>`).join('')}</div></div>`;
   }).join('');
   const others = rows.filter(x => x.pos > 3);
-  return `<div class="podium">${places}</div>` + (others.length ? `<div class="others">${others.map(x => `<div>${img(x)}<span>${x.pos}e · ${esc(who(x.p))}</span><span>${x.r.total ?? '—'} pts</span></div>`).join('')}</div>` : '');
+  return `<div class="podium">${places}</div>` + (others.length ? `<div class="others">${others.map(x => `<div>${img(x, 'D')}<b>${esc(who(x.p))}</b><span>${x.r.total ?? '—'} pts</span><span class="pl">${x.pos}e place</span></div>`).join('')}</div>` : '');
 }
 function renderResults() {
   const k = D.CARDS[S.card - 1];
