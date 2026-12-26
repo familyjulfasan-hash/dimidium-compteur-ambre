@@ -39,6 +39,7 @@ button:focus-visible,input:focus-visible,.cell:focus-visible{outline:3px solid v
 button:disabled{opacity:.45}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.sac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.sac button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:48px;padding:6px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:600 16px "Cormorant Garamond",Georgia,serif;color:inherit}.sac button.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}.sac b{margin-left:4px}.cube{display:inline-block;width:18px;height:18px;border-radius:3px;box-shadow:inset 0 -3px 0 #0003}.cube.b{background:var(--blue)}.cube.r{background:var(--red)}
 input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,serif;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .hidden{display:none!important}
 .steps{display:flex;gap:6px;margin:6px 0 4px}
@@ -219,7 +220,7 @@ details summary{cursor:pointer;color:var(--soft)}
   <p class="hint" style="text-align:center;margin:10px 0 0">Haut du plateau (01‑02)</p>
   <div id="carnet" class="board"></div>
   <div class="legend"><span><i style="background:var(--red)"></i>Pion Confins</span><span><i style="background:var(--blue)"></i>Pion Commune</span><span><i style="background:#26232a"></i>Granit</span></div>
-  <div class="card"><label for="bonus"><h3>Cartes bonus et autres points</h3></label><p class="hint">Total des cartes Bonus gagnées (2 à 6 points chacune).</p><input id="bonus" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+  <div class="card"><h3 id="sac-t">Cubes restés dans le sac de voyage</h3><p class="hint">2 cubes au maximum. En fin de partie, un cube bleu rapporte 1 éclat d'ambre, un cube rouge 2.</p><div id="sac" class="sac" role="radiogroup" aria-labelledby="sac-t"></div><input id="bonus" type="hidden" value="0"></div>
   <div class="card" id="c-score"></div>
   <div class="row"><button class="main" id="c-ok">Valider ce carnet</button><button id="c-retake">Reprendre la photo</button></div>
  </div>
@@ -344,7 +345,7 @@ function openCarnet(i) {
   cur = i; const p = S.players[i];
   $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name);
   grid = p.grid ? p.grid.map(r => r.slice()) : null; det = null;
-  $('bonus').value = p.bonus || 0; renderColors();
+  renderSac(); renderColors();
   $('corners').classList.add('hidden'); $('busy').classList.add('hidden'); $('pv-box').classList.add('hidden'); $('file').value = '';
   $('c-photo').classList.toggle('hidden', !!grid);
   $('c-grid').classList.toggle('hidden', !grid);
@@ -358,8 +359,7 @@ $('c-back').onclick = () => { stopLive(); dropUnfinished(); renderScore(); show(
 $('c-del').onclick = () => { S.players.splice(cur, 1); save(); renderScore(); show('s-score'); };
 $('manual').onclick = () => { stopLive(); grid = empty(); det = null; $('pv-box').classList.add('hidden'); $('c-photo').classList.add('hidden'); $('c-grid').classList.remove('hidden'); renderCarnet(); };
 $('c-retake').onclick = () => { $('c-photo').classList.remove('hidden'); $('c-grid').classList.add('hidden'); $('file').value = ''; $('corners').classList.add('hidden'); };
-$('c-ok').onclick = () => { const p = S.players[cur]; p.grid = grid; p.bonus = Math.max(0, parseInt($('bonus').value) || 0); p.done = true; save(); renderScore(); show('s-score'); };
-$('bonus').addEventListener('input', () => renderCarnetScore());
+$('c-ok').onclick = () => { const p = S.players[cur]; p.grid = grid; p.bonus = Math.max(0, parseInt($('bonus').value) || 0); if (p.sac == null) p.sac = ''; p.done = true; save(); renderScore(); show('s-score'); };
 
 function renderCarnet() {
   const cc = D.carnetCities(S.board);
@@ -380,8 +380,13 @@ $('carnet').addEventListener('click', e => { const t = e.target.closest('[data-g
 $('carnet').addEventListener('keydown', e => { const t = e.target.closest('[data-g]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapCell(t); } });
 function breakdown(res) {
   if (res.invalid) return `<div class="err">${res.errors.map(e => `<p>${esc(e)}</p>`).join('')}<p class="hint">Points non comptés : corrigez les emplacements marqués d'une croix sur le carnet.</p></div>`;
-  return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cartes bonus</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
+  return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cubes du sac de voyage</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
 }
+const SAC = [['', 'Sac vide'], ['B', ''], ['R', ''], ['BB', ''], ['BR', ''], ['RR', '']];
+const sacPts = k => [...k].reduce((n, c) => n + (c === 'R' ? 2 : 1), 0);
+const cubeHTML = k => k ? [...k].map(c => `<i class="cube ${c === 'R' ? 'r' : 'b'}"></i>`).join('') : '<span>Vide</span>';
+function renderSac() { const p = S.players[cur], k = p.sac ?? (p.bonus ? null : ''); $('sac').innerHTML = SAC.map(([c]) => `<button type="button" role="radio" aria-checked="${k === c}" data-sac="${c}" class="${k === c ? 'on' : ''}" aria-label="${c ? c.replace(/B/g, 'bleu ').replace(/R/g, 'rouge ').trim() : 'sac vide'}">${cubeHTML(c)}<b>+${sacPts(c)}</b></button>`).join(''); $('bonus').value = k == null ? (p.bonus || 0) : sacPts(k); }
+$('sac').addEventListener('click', e => { const b = e.target.closest('[data-sac]'); if (!b) return; S.players[cur].sac = b.dataset.sac; renderSac(); renderCarnetScore(); });
 let lastRes = null;
 function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || (p.pseudo || '').trim().length < 3; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez le personnage de ce carnet (sa couleur) : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur (3 à 15 caractères) pour valider le carnet.' : 'Personnage et pseudo enregistrés.'; }
 $('c-pseudo').addEventListener('input', () => { const p = S.players[cur]; p.pseudo = $('c-pseudo').value.slice(0, 15); save(); okState(); });
