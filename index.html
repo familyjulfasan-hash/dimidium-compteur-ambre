@@ -39,7 +39,7 @@ button:focus-visible,input:focus-visible,.cell:focus-visible{outline:3px solid v
 button:disabled{opacity:.45}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .card{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-.sac{display:grid;gap:8px;margin-top:8px}.sac .sr{display:flex;align-items:center;gap:10px}.sac .sr>span{flex:1;display:flex;align-items:center;gap:8px}.sac button{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:700 20px Cinzel,Georgia,serif;color:inherit;padding:0 10px}.sac button:disabled{opacity:.35}.sac button.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}.sac .sr>b{min-width:24px;text-align:center;font:700 20px Cinzel,serif}.sac .nv{display:flex;gap:6px}.sac .hint{margin:4px 0 0}.cube{display:inline-block;width:18px;height:18px;border-radius:3px;box-shadow:inset 0 -3px 0 #0003}.cube.b{background:var(--blue)}.cube.r{background:var(--red)}
+.sac{display:grid;gap:8px;margin-top:8px}.sac .sr{display:flex;align-items:center;gap:10px}.sac .sr>span{flex:1;display:flex;align-items:center;gap:8px}.sac button{min-width:44px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font:700 20px Cinzel,Georgia,serif;color:inherit;padding:0 10px}.sac button:disabled{opacity:.35}.sac button.on{border-color:var(--amber);box-shadow:0 0 0 2px var(--amber)}.sac .sr>b{min-width:24px;text-align:center;font:700 20px Cinzel,serif}.sac .nv{display:flex;gap:6px}.sac .hint{margin:4px 0 0}.cube{display:inline-block;width:18px;height:18px;border-radius:3px;box-shadow:inset 0 -3px 0 #0003}.cube.b{background:var(--blue)}.cube.r{background:var(--red)}.objs{list-style:none;margin:6px 0 10px;padding:0;display:grid;gap:6px}.objs li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1.5px solid var(--line);border-radius:10px}.objs li>span:first-child{flex:1}.objs small{display:block;color:var(--soft)}.objs .op{font:700 18px Cinzel,serif;color:var(--amberd)}.objs button{min-width:40px;min-height:40px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:inherit}#obj-add{width:100%;min-height:46px;font:600 17px "Cormorant Garamond",Georgia,serif;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:inherit;padding:6px 10px}
 input[type=text],input[type=number]{font:600 18px "Cormorant Garamond",Georgia,serif;min-height:44px;padding:6px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
 .hidden{display:none!important}
 .steps{display:flex;gap:6px;margin:6px 0 4px}
@@ -221,6 +221,7 @@ details summary{cursor:pointer;color:var(--soft)}
   <div id="carnet" class="board"></div>
   <div class="legend"><span><i style="background:var(--red)"></i>Pion Confins</span><span><i style="background:var(--blue)"></i>Pion Commune</span><span><i style="background:#26232a"></i>Granit</span></div>
   <div class="card"><h3 id="sac-t">Cubes restés dans le sac de voyage</h3><p class="hint">2 cubes au maximum par voyageur. En fin de partie, un cube bleu rapporte 1 éclat d'ambre, un cube rouge 2. En équipe, tous les cubes des voyageurs de l'équipe comptent sur son carnet.</p><div id="sac" class="sac"></div><input id="bonus" type="hidden" value="0"></div>
+  <div class="card"><h3 id="obj-t">Objectifs secrets réussis</h3><p class="hint">Chaque voyageur révèle ses 2 cartes objectif. Ajoute celles qui sont réussies (un objectif raté rapporte 0 point).</p><div id="obj"></div></div>
   <div class="card" id="c-score"></div>
   <div class="row"><button class="main" id="c-ok">Valider ce carnet</button><button id="c-retake">Reprendre la photo</button></div>
  </div>
@@ -326,7 +327,7 @@ $('back-play').onclick = () => { S.step = 'play'; save(); renderPlay(); show('s-
 const PERSO = (k, v) => v ? `perso/p${k + 1}_${v}.webp?v=1` : `perso/p${k + 1}.png?v=1`; // v : 1 = coupe, 2 et 3 = médailles, D = médaille D
 const ava = (k, sz, more = '') => `<span class="ava" style="${k == null ? '' : `--c:${COLORS[k][1]};background-image:url(${PERSO(k)});`}${sz ? `width:${sz}px;height:${sz}px;` : ''}${more}"></span>`;
 const dotHTML = p => p.color == null ? '<div class="dot none"></div>' : ava(p.color);
-const result = p => D.scorePlayer(p.grid || empty(), S.board, S.card, p.bonus);
+const result = p => scoreOf(p.grid || empty(), p, p.sac != null ? sacPts(sacOf(p)) : (p.bonus || 0));
 function renderScore() {
   $('pl-score').innerHTML = S.players.map((p, i) => `<div class="card pl">${dotHTML(p)}<div><h3>${esc(who(p))}</h3><span class="hint">${result(p).invalid ? 'Carnet à corriger' : 'Touchez le score pour corriger'}</span></div><button data-pl="${i}"><span class="score">${result(p).total ?? '—'}${result(p).total != null ? ' pts' : ''}</span></button></div>`).join('') || '<p class="hint">Aucun carnet compté pour l\'instant.</p>';
   const okP = S.players.filter(p => p.done && !result(p).invalid && p.color != null);
@@ -345,7 +346,7 @@ function openCarnet(i) {
   cur = i; const p = S.players[i];
   $('c-title').textContent = (/^Carnet/.test(p.name) ? p.name : 'Carnet de ' + p.name);
   grid = p.grid ? p.grid.map(r => r.slice()) : null; det = null;
-  renderSac(); renderColors();
+  renderSac(); renderObj(); renderColors();
   $('corners').classList.add('hidden'); $('busy').classList.add('hidden'); $('pv-box').classList.add('hidden'); $('file').value = '';
   $('c-photo').classList.toggle('hidden', !!grid);
   $('c-grid').classList.toggle('hidden', !grid);
@@ -359,7 +360,7 @@ $('c-back').onclick = () => { stopLive(); dropUnfinished(); renderScore(); show(
 $('c-del').onclick = () => { S.players.splice(cur, 1); save(); renderScore(); show('s-score'); };
 $('manual').onclick = () => { stopLive(); grid = empty(); det = null; $('pv-box').classList.add('hidden'); $('c-photo').classList.add('hidden'); $('c-grid').classList.remove('hidden'); renderCarnet(); };
 $('c-retake').onclick = () => { $('c-photo').classList.remove('hidden'); $('c-grid').classList.add('hidden'); $('file').value = ''; $('corners').classList.add('hidden'); };
-$('c-ok').onclick = () => { const p = S.players[cur]; p.grid = grid; p.bonus = Math.max(0, parseInt($('bonus').value) || 0); p.sac = sacOf(p); p.done = true; save(); renderScore(); show('s-score'); };
+$('c-ok').onclick = () => { const p = S.players[cur]; p.grid = grid; p.sac = sacOf(p); p.bonus = sacPts(p.sac); p.done = true; save(); renderScore(); show('s-score'); };
 
 function renderCarnet() {
   const cc = D.carnetCities(S.board);
@@ -380,7 +381,7 @@ $('carnet').addEventListener('click', e => { const t = e.target.closest('[data-g
 $('carnet').addEventListener('keydown', e => { const t = e.target.closest('[data-g]'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapCell(t); } });
 function breakdown(res) {
   if (res.invalid) return `<div class="err">${res.errors.map(e => `<p>${esc(e)}</p>`).join('')}<p class="hint">Points non comptés : corrigez les emplacements marqués d'une croix sur le carnet.</p></div>`;
-  return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cubes du sac de voyage</td><td class="n">${res.extra ? '+' + res.extra : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
+  return `<table><tbody><tr><td>Visites : ${res.nR} Confins, ${res.nB} Communes</td><td class="n">${res.visits}</td></tr>${res.det.map(x => `<tr><td>${esc(x.label)}${x.note ? ' (' + esc(x.note) + ')' : x.n && x.per !== 1 ? ' × ' + x.n : ''}</td><td class="n">${x.pts ? '+' + x.pts : '0'}</td></tr>`).join('')}<tr><td>Cubes du sac de voyage</td><td class="n">${res.sacPts ? '+' + res.sacPts : '0'}</td></tr><tr><td>Objectifs secrets${res.objs && res.objs.length ? ' (' + res.objs.map(i => esc(OBJECTIFS[i][0])).join(', ') + ')' : ''}</td><td class="n">${res.objPts ? '+' + res.objPts : '0'}</td></tr><tr><td><b>Total</b></td><td class="n"><span class="score">${res.total} pts</span></td></tr></tbody></table>`;
 }
 function sacOf(p) { if (p.sac && typeof p.sac === 'object') return p.sac; const k = typeof p.sac === 'string' ? p.sac : ''; return { nv: 1, b: [...k].filter(c => c === 'B').length, r: [...k].filter(c => c === 'R').length }; }
 const sacPts = q => q.b + 2 * q.r;
@@ -394,14 +395,25 @@ $('sac').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const p = S.players[cur], q = { ...sacOf(p) };
   if (b.dataset.nv) { q.nv = +b.dataset.nv; while (q.b + q.r > 2 * q.nv) { if (q.b) q.b--; else q.r--; } }
   else { const [k, d] = b.dataset.d.split(':'); q[k] = Math.max(0, q[k] + +d); }
-  p.sac = q; save(); renderSac(); renderCarnetScore();
+  p.sac = q; if (objList(p).length > 2 * q.nv) p.obj = objList(p).slice(0, 2 * q.nv); save(); renderSac(); renderObj(); renderCarnetScore();
 });
+const OBJECTIFS = [["Tête en l'air", 2, "1 Aéro-Néphile en main"], ["Sous les flots", 2, "1 Coelacanthe en main"], ["Montures jumelles", 2, "2 montures identiques en main"], ["Belle écurie", 2, "3 montures différentes en main"], ["Dernier atout", 2, "1 carte Objet en main"], ["Cap sur Siltys", 4, "Siltys visitée"], ["Cap sur Umbracis", 4, "Umbracis visitée"], ["Lac et cimes", 4, "Dunis et Skylar visitées"], ["Trois mondes", 2, "1 cité E, 1 S et 1 A"], ["Même horizon", 2, "3 cités du même type"], ["Voies communes", 3, "5 cités Communes"], ["Goût du lointain", 3, "3 cités des Confins"], ["Grande traversée", 3, "Confins sur 2 côtés opposés"], ["Tour du monde", 4, "Confins sur 3 côtés"], ["Diagonale bleue", 3, "2 Communes en coins opposés du centre"], ["Carré d'ambre", 3, "carré de 2 × 2 cubes"], ["Retour au Départ", 4, "finir sur Départ"], ["Rendez-vous", 4, "finir sur la case d'un adversaire"], ["Sac bien rempli", 2, "2 cubes dans le sac"], ["Malgré la pierre", 3, "un monolithe sur le carnet"]];
+const objList = p => Array.isArray(p.obj) ? p.obj.filter(i => OBJECTIFS[i]) : [];
+const objPts = p => objList(p).reduce((n, i) => n + OBJECTIFS[i][1], 0);
+function scoreOf(g, p, sac) { const res = D.scorePlayer(g, S.board, S.card, sac + objPts(p)); res.sacPts = sac; res.objPts = objPts(p); res.objs = objList(p); return res; }
+function renderObj() {
+  const p = S.players[cur], L = objList(p), max = 2 * sacOf(p).nv, full = L.length >= max;
+  $('obj').innerHTML = (L.length ? `<ul class="objs">${L.map((i, k) => `<li><span><b>${esc(OBJECTIFS[i][0])}</b> <small>${esc(OBJECTIFS[i][2])}</small></span><span class="op">+${OBJECTIFS[i][1]}</span><button type="button" data-rm="${k}" aria-label="Retirer ${esc(OBJECTIFS[i][0])}">✕</button></li>`).join('')}</ul>` : '<p class="hint">Aucun objectif réussi pour l\'instant.</p>')
+    + (full ? `<p class="hint">${max} objectif(s) au maximum pour ce carnet (2 par voyageur).</p>` : `<select id="obj-add" aria-labelledby="obj-t"><option value="">+ Ajouter un objectif réussi…</option>${OBJECTIFS.map((o, i) => L.includes(i) ? '' : `<option value="${i}">${esc(o[0])} (+${o[1]}) · ${esc(o[2])}</option>`).join('')}</select>`);
+}
+$('obj').addEventListener('change', e => { if (e.target.id !== 'obj-add' || e.target.value === '') return; const p = S.players[cur]; p.obj = [...objList(p), +e.target.value]; save(); renderObj(); renderCarnetScore(); });
+$('obj').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (!b) return; const p = S.players[cur], L = objList(p); L.splice(+b.dataset.rm, 1); p.obj = L; save(); renderObj(); renderCarnetScore(); });
 let lastRes = null;
 function okState() { const p = S.players[cur]; const noCol = !p || p.color == null, noPs = !p || (p.pseudo || '').trim().length < 3; $('c-ok').disabled = !!(lastRes && lastRes.invalid) || noCol || noPs; $('c-colhint').classList.toggle('warn', noCol); $('c-colhint').textContent = noCol ? 'Choisissez le personnage de ce carnet (sa couleur) : son score y sera enregistré.' : noPs ? 'Saisissez le pseudo du voyageur (3 à 15 caractères) pour valider le carnet.' : 'Personnage et pseudo enregistrés.'; }
 $('c-pseudo').addEventListener('input', () => { const p = S.players[cur]; p.pseudo = $('c-pseudo').value.slice(0, 15); save(); okState(); });
 const who = p => (p.pseudo || '').trim() || (p.color != null ? COLORS[p.color][0] : p.name);
 function renderCarnetScore() {
-  const res = D.scorePlayer(grid, S.board, S.card, Math.max(0, parseInt($('bonus').value) || 0));
+  const res = scoreOf(grid, S.players[cur], Math.max(0, parseInt($('bonus').value) || 0));
   $('c-score').innerHTML = `<h3>Carte ${S.card} · ${esc(D.CARDS[S.card - 1].name)}</h3>` + breakdown(res);
   lastRes = res; okState();
 }
